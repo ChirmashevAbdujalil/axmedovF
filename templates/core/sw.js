@@ -1,8 +1,8 @@
 /* Service worker — {{ version }}. Sahifalar har doim tarmoqdan olinadi (shaxsiy ma'lumotlar keshlanmaydi),
-   statik fayllar keshdan tez beriladi, internet bo'lmasa "offline" sahifasi ko'rsatiladi. */
+   statik fayllar tarmoqdan olinib, zaxira sifatida keshlanadi, internet bo'lmasa "offline" sahifasi ko'rsatiladi. */
 const CACHE = "faollik-{{ version }}";
 const OFFLINE_URL = "{{ offline_url }}";
-const PRECACHE = [OFFLINE_URL{% for u in precache %}, "{{ u|escapejs }}"{% endfor %}];
+const PRECACHE = [OFFLINE_URL].concat({{ precache_json|safe }});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -27,17 +27,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
     return;
   }
-  // Statik fayllar: keshdan darhol, fonda yangilash (stale-while-revalidate)
+  // Statik fayllar: avval tarmoqdan (har doim eng yangi CSS/JS), internet bo'lmasa — keshdan
   if (url.pathname.startsWith("{{ static_prefix|escapejs }}")) {
     event.respondWith(
-      caches.open(CACHE).then(async (cache) => {
-        const hit = await cache.match(req);
-        const net = fetch(req).then((res) => {
-          if (res.ok) cache.put(req, res.clone());
-          return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
+      fetch(req).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })))
     );
   }
 });

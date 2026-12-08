@@ -1,3 +1,5 @@
+import json
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
@@ -56,14 +58,9 @@ def _static_version():
     """Statik fayllar o'zgarsa service worker keshi yangilanadi."""
     import hashlib
 
-    from django.contrib.staticfiles import finders
+    from core.templatetags.assets import file_version
 
-    h = hashlib.md5()
-    for rel in PWA_PRECACHE:
-        path = finders.find(rel)
-        if path:
-            with open(path, "rb") as fh:
-                h.update(fh.read())
+    h = hashlib.md5("".join(file_version(rel) for rel in PWA_PRECACHE).encode())
     return h.hexdigest()[:10]
 
 
@@ -112,9 +109,11 @@ def manifest(request):
 def service_worker(request):
     from django.templatetags.static import static
 
+    from core.templatetags.assets import versioned
+
     resp = render(request, "core/sw.js", {
         "version": _static_version(),
-        "precache": [static(p) for p in PWA_PRECACHE],
+        "precache_json": json.dumps([versioned(p) for p in PWA_PRECACHE]),
         "offline_url": "/offline/",
         "static_prefix": static(""),
     }, content_type="application/javascript; charset=utf-8")

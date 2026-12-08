@@ -202,3 +202,15 @@ class FacultyStub(TestCase):
         st = build_stats(resolve_scope(admin, {}))
         self.assertEqual(st.kpi["students"], 1)
         self.assertIn("Ko‘rsatilmagan", [f["short"] for f in st.faculties])
+
+
+class AssetVersionTests(TestCase):
+    def test_css_js_urls_are_versioned(self):
+        from core.templatetags.assets import file_version
+
+        r = self.client.get(reverse("core:home"))
+        v = file_version("css/app.css")
+        self.assertEqual(len(v), 10)
+        self.assertContains(r, f"/static/css/app.css?v={v}")
+        self.assertContains(r, f"/static/js/app.js?v={file_version('js/app.js')}")
+        self.assertIn(f"/static/css/app.css?v={v}".encode(), self.client.get("/sw.js").content)
