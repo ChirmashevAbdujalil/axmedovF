@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.shortcuts import redirect, render
@@ -48,3 +49,79 @@ def dashboard(request):
             "checklist_done": sum(1 for c in checklist if c[1]),
         },
     )
+
+
+# ---------------- PWA: telefonga ilova sifatida o'rnatish ----------------
+def _static_version():
+    """Statik fayllar o'zgarsa service worker keshi yangilanadi."""
+    import hashlib
+
+    from django.contrib.staticfiles import finders
+
+    h = hashlib.md5()
+    for rel in PWA_PRECACHE:
+        path = finders.find(rel)
+        if path:
+            with open(path, "rb") as fh:
+                h.update(fh.read())
+    return h.hexdigest()[:10]
+
+
+PWA_PRECACHE = [
+    "css/app.css", "js/app.js",
+    "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png",
+]
+
+
+def manifest(request):
+    from django.http import JsonResponse
+    from django.templatetags.static import static
+    from django.urls import reverse
+
+    data = {
+        "id": "/",
+        "name": f"{settings.SITE_NAME} — Ijtimoiy faollik indeksi",
+        "short_name": settings.SITE_NAME[:12],
+        "description": "Ijtimoiy faollik indeksi tanloviga hujjatlarni bepul shakllantirish platformasi.",
+        "lang": "uz",
+        "start_url": reverse("core:dashboard") + "?source=pwa",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#f4f6fb",
+        "theme_color": "#4f46e5",
+        "categories": ["education", "productivity"],
+        "icons": [
+            {"src": static("icons/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": static("icons/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": static("icons/maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        "shortcuts": [
+            {"name": "Hujjat qo‘shish", "url": reverse("reports:create"),
+             "icons": [{"src": static("icons/icon-192.png"), "sizes": "192x192"}]},
+            {"name": "Hujjatlarim", "url": reverse("reports:index"),
+             "icons": [{"src": static("icons/icon-192.png"), "sizes": "192x192"}]},
+        ],
+    }
+    resp = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "indent": 1})
+    resp["Content-Type"] = "application/manifest+json; charset=utf-8"
+    resp["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+def service_worker(request):
+    from django.templatetags.static import static
+
+    resp = render(request, "core/sw.js", {
+        "version": _static_version(),
+        "precache": [static(p) for p in PWA_PRECACHE],
+        "offline_url": "/offline/",
+        "static_prefix": static(""),
+    }, content_type="application/javascript; charset=utf-8")
+    resp["Cache-Control"] = "no-cache"
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+def offline(request):
+    return render(request, "core/offline.html")

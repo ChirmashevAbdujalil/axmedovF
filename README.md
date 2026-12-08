@@ -25,6 +25,9 @@ Talaba tadbirlari haqidagi ma'lumotni shaklga kiritadi. Platforma ularni namunav
   - Bir yo'nalishdagi hujjatlar bitta umumiy faylga birlashadi. Yangi qo'shilgan tadbir oldingilarning davomiga, yangi sahifadan yoziladi.
   - Hujjatni tahrirlash, o'chirish va rasmlarini almashtirish mumkin.
   - **Barcha yo'nalishlarni bitta faylda** (Word yoki PDF) yuklab olish ham mumkin.
+  - **Brauzerda ko'rish (👁 Ko'rish).** Hujjat yuklab olinmasdan A4 sahifalar ko'rinishida ochiladi. Sahifalar orasida o'tish (‹ › yoki klaviaturadagi ← →), kattalashtirish va kichraytirish mumkin. Telefonda sahifa ekranga moslanadi. Sahifaga sig'masligi mumkin bo'lgan tadbirlar ⚠️ belgisi bilan ko'rsatiladi.
+  - **Sahifalar tartibi.** Tadbir kartasini ⠿ dastagidan sudrab yoki ↑ ↓ tugmalari bilan joyini almashtirish mumkin. Tartib avtomatik saqlanadi, Word va PDF ham shu tartibda chiqadi.
+  - **Nusxa olish (⧉ Nusxa).** Tadbirdan rasmlari bilan birga nusxa olinadi va nusxa asl tadbirning darhol ortidan joylashadi.
 - **Kabinet.** Statistika, yo'nalishlar bo'yicha jarayon foizi, tayyorgarlik ro'yxati va so'nggi hujjatlar ko'rsatiladi.
 
 ### Telegram orqali majburiy obuna
@@ -48,6 +51,29 @@ Talaba tadbirlari haqidagi ma'lumotni shaklga kiritadi. Platforma ularni namunav
 | **Telegram bog'lanishlar** | Kim bog'langani va a'zolik holati. Obunani qo'lda qayta tekshirish mumkin |
 | **Talabalar** | Qidiruv, filtrlar va **CSV (Excel) eksport** |
 | **Hujjatlar** | Barcha hujjatlar. Tanlanganlarini bitta Word faylga yuklab olish mumkin |
+
+### 📊 Dekanat statistikasi (`/statistika/`)
+
+Bu bo'limni administratorlar (`is_staff`) va dekanat xodimlari ko'radi. Dekanat xodimini belgilash uchun admin panelda talabaga **"Statistikani ko'radigan fakulteti"** maydoni tanlanadi. Bunday xodim faqat o'z fakultetining statistikasini ko'radi.
+
+- **Filtrlar:** o'quv yili, fakultet va bosqich.
+- **Asosiy ko'rsatkichlar:** ro'yxatdan o'tganlar, Telegram'da tasdiqlanganlar, faol talabalar (kamida bitta hujjat tayyorlaganlar) va jami sahifalar.
+- **Grafiklar:**
+  - fakultetlar bo'yicha sahifalar soni;
+  - har bir fakultetda faol talabalar ulushi;
+  - yo'nalishlar bo'yicha sahifalar soni va qamrov. Qamrovi o'rtachaning yarmidan past bo'lgan yo'nalishlar **⚠ Sust** deb belgilanadi;
+  - fakultet × yo'nalish issiqlik xaritasi.
+- **Jadvallar:** eng faol talabalar va tyutorlar kesimidagi natijalar.
+- **Excel eksport.** Fayl 6 ta varaqdan iborat: Umumiy, Fakultetlar (grafigi bilan), Yo'nalishlar (grafigi bilan, sust yo'nalishlar sariq rangda), Fakultet×yo'nalish (rangli shkala bilan), Tyutorlar va Talabalar (to'liq ro'yxat, filtrlar bilan).
+
+### 📲 Telefonga o'rnatish (PWA)
+
+Sayt telefonga oddiy ilova kabi, o'z ikonkasi bilan o'rnatiladi.
+
+- **Android va kompyuterda (Chrome, Edge):** menyuda yoki bosh sahifada **"📲 Telefonga o'rnatish"** tugmasini bosing.
+- **iPhone'da (Safari):** shu tugma bosilganda qisqa yo'riqnoma chiqadi: "Ulashish" → "Bosh ekranga qo'shish".
+
+PWA ishlashi uchun sayt **HTTPS** orqali ochilishi kerak. ahost.uz'dagi bepul SSL sertifikati bunga yetadi. Internet bo'lmasa, ilova "Internet aloqasi yo'q" sahifasini ko'rsatadi. Shaxsiy sahifalar keshda saqlanmaydi.
 
 ### Hujjat formati
 
@@ -208,7 +234,11 @@ Testlar quyidagilarni tekshiradi:
 - kanalga a'zo bo'lish, chiqib ketish va qayta a'zo bo'lish (ma'lumotlar saqlanib qolishi bilan);
 - 200 so'z va 6 ta rasm cheklovlari;
 - boshqa talabaning hujjatiga kira olmaslik;
-- Word hujjatning tuzilishi.
+- Word hujjatning tuzilishi;
+- sahifalarni tartiblash va nusxa olish;
+- hujjatni brauzerda ko'rish;
+- statistika hisob-kitoblari, dekanat xodimining ruxsatlari va Excel eksport;
+- PWA manifesti va service worker.
 
 ## Loyiha tuzilishi
 
@@ -217,7 +247,8 @@ config/      — sozlamalar, URL'lar
 accounts/    — foydalanuvchi, fakultet, tyutor, ro'yxatdan o'tish, profil
 tg/          — Telegram kanallar, bot, obunani tekshirish
 reports/     — o'quv yili, yo'nalish, hujjatlar, Word/PDF generator (docgen.py)
-core/        — bosh sahifa, kabinet, load_initial buyrug'i
+stats/       — dekanat statistikasi va Excel eksport
+core/        — bosh sahifa, kabinet, PWA (manifest, sw.js), load_initial buyrug'i
 templates/   — HTML shablonlar
 static/      — CSS va JS
 data/        — boshlang'ich ma'lumotlar (initial.json)

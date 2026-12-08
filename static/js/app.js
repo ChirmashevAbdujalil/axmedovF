@@ -175,6 +175,88 @@
     setTimeout(tick, 3000);
   }
 
+
+  /* ---- Sahifalar tartibini o'zgartirish (sudrash + ↑↓) ---- */
+  const list = $("#entries[data-reorder-url]");
+  if (list) {
+    const status = $("#order-status");
+    const csrf = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+    let hideTimer;
+    const say = (text) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.remove("hidden");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => status.classList.add("hidden"), 2200);
+    };
+    const cards = () => $$(".entry", list);
+    const renumber = () => cards().forEach((c, i) => { const n = c.querySelector(".num"); if (n) n.textContent = i + 1; });
+    const save = async () => {
+      renumber();
+      say("⏳ Saqlanmoqda…");
+      try {
+        const r = await fetch(list.dataset.reorderUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+          body: JSON.stringify({ ids: cards().map((c) => +c.dataset.id) }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || "xato");
+        say("✅ Yangi tartib saqlandi");
+      } catch (e) {
+        say("⛔️ Saqlanmadi: " + e.message);
+        setTimeout(() => location.reload(), 1500);
+      }
+    };
+
+    list.addEventListener("click", (e) => {
+      const btn = e.target.closest(".up, .down");
+      if (!btn) return;
+      const card = btn.closest(".entry");
+      if (btn.classList.contains("up") && card.previousElementSibling) card.previousElementSibling.before(card);
+      else if (btn.classList.contains("down") && card.nextElementSibling) card.nextElementSibling.after(card);
+      else return;
+      card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+      btn.focus();
+      save();
+    });
+
+    let dragged = null;
+    const clearMarks = () => cards().forEach((c) => c.classList.remove("drop-before", "drop-after"));
+    list.addEventListener("dragstart", (e) => {
+      const h = e.target.closest(".handle");
+      if (!h) return;
+      dragged = h.closest(".entry");
+      dragged.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragged.dataset.id);
+      e.dataTransfer.setDragImage(dragged, 30, 30);
+    });
+    list.addEventListener("dragover", (e) => {
+      if (!dragged) return;
+      const over = e.target.closest(".entry");
+      if (!over || over === dragged) return;
+      e.preventDefault();
+      clearMarks();
+      const r = over.getBoundingClientRect();
+      over.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
+    });
+    list.addEventListener("drop", (e) => {
+      if (!dragged) return;
+      e.preventDefault();
+      const over = e.target.closest(".entry");
+      if (over && over !== dragged) {
+        if (over.classList.contains("drop-before")) over.before(dragged); else over.after(dragged);
+        save();
+      }
+      clearMarks();
+    });
+    list.addEventListener("dragend", () => { if (dragged) dragged.classList.remove("dragging"); dragged = null; clearMarks(); });
+
+    const target = location.hash && $(location.hash);
+    if (target && target.classList.contains("entry")) { target.classList.add("flash"); target.scrollIntoView({ block: "center" }); }
+  }
+
   /* ---- Yuklab olishda "tayyorlanmoqda" holati ---- */
   $$("a[data-loading]").forEach((a) => a.addEventListener("click", () => {
     const old = a.innerHTML;
@@ -182,4 +264,134 @@
     a.setAttribute("disabled", "");
     setTimeout(() => { a.innerHTML = old; a.removeAttribute("disabled"); }, 6000);
   }));
+})();
+
+/* ---------- Hujjatni brauzerda ko'rish: sahifalash va masshtab ---------- */
+(() => {
+  const viewer = document.getElementById("viewer");
+  if (!viewer) return;
+  const wraps = [...viewer.querySelectorAll(".sheet-wrap")];
+  if (!wraps.length) return;
+  const cur = document.getElementById("cur-page");
+  const zoomVal = document.getElementById("zoom-val");
+  const bar = document.querySelector(".viewer-bar");
+  let zoom = 1, manual = false;
+
+  const fitZoom = () => {
+    const sheet = wraps[0].querySelector(".sheet");
+    const natural = sheet.offsetWidth; // 21cm, transform hisobga olinmaydi
+    return Math.min(1, (viewer.clientWidth - 16) / natural);
+  };
+  const apply = () => {
+    wraps.forEach((w) => {
+      const sheet = w.querySelector(".sheet");
+      w.style.transform = zoom === 1 ? "" : `scale(${zoom})`;
+      // transform joy egallamaydi — pastdagi bo'shliqni to'g'rilaymiz
+      w.style.marginBottom = zoom === 1 ? "" : `${(zoom - 1) * (sheet.offsetHeight + 30)}px`;
+    });
+    if (zoomVal) zoomVal.textContent = `${Math.round(zoom * 100)}%`;
+  };
+  const setZoom = (z) => { zoom = Math.max(0.3, Math.min(2, Math.round(z * 100) / 100)); apply(); };
+
+  setZoom(fitZoom());
+  window.addEventListener("resize", () => { if (!manual) setZoom(fitZoom()); });
+
+  const current = () => {
+    const top = (bar ? bar.offsetHeight : 0) + 20;
+    let idx = 0;
+    wraps.forEach((w, i) => { if (w.getBoundingClientRect().top - top <= 40) idx = i; });
+    return idx;
+  };
+  const go = (i) => {
+    const w = wraps[Math.max(0, Math.min(wraps.length - 1, i))];
+    const top = w.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 12;
+    window.scrollTo({ top, behavior: "smooth" });
+  };
+  let ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { if (cur) cur.textContent = current() + 1; ticking = false; });
+  }, { passive: true });
+
+  document.querySelectorAll("[data-nav]").forEach((b) =>
+    b.addEventListener("click", () => go(current() + Number(b.dataset.nav))));
+  document.querySelectorAll("[data-zoom]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.zoom === "fit") { manual = false; setZoom(fitZoom()); }
+      else { manual = true; setZoom(zoom + Number(b.dataset.zoom)); }
+    }));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (["ArrowRight", "PageDown"].includes(e.key) && !e.shiftKey) { e.preventDefault(); go(current() + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(current() - 1); }
+  });
+})();
+
+/* ---------- Statistika: filtrlar va grafik tooltiplari ---------- */
+(() => {
+  document.querySelectorAll("select[data-autosubmit]").forEach((s) =>
+    s.addEventListener("change", () => s.form && s.form.submit()));
+  const tip = document.getElementById("chart-tip");
+  if (!tip) return;
+  const show = (el, x, y) => {
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    let left = x + 14, top = y + 14;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - 14;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (el) show(el, e.clientX, e.clientY); else hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    show(el, r.left + Math.min(r.width / 2, 160), r.bottom - 10);
+  });
+  document.addEventListener("focusout", hide);
+  window.addEventListener("scroll", hide, { passive: true });
+})();
+
+/* ---------- PWA: service worker va "Telefonga o'rnatish" ---------- */
+(() => {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {}));
+  }
+  const buttons = [...document.querySelectorAll("[data-install]")];
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || !buttons.length) return;
+  const ua = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const sheet = document.getElementById("ios-install");
+  let deferred = null;
+
+  const showButtons = () => buttons.forEach((b) => { b.hidden = false; });
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    showButtons();
+  });
+  if (isIOS) showButtons(); // iOS'da avtomatik oyna yo'q — yo'riqnoma ko'rsatamiz
+
+  buttons.forEach((b) => b.addEventListener("click", async () => {
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice;
+      deferred = null;
+      if (outcome === "accepted") buttons.forEach((x) => { x.hidden = true; });
+    } else if (sheet) {
+      sheet.hidden = false;
+    }
+  }));
+  if (sheet) sheet.addEventListener("click", (e) => {
+    if (e.target === sheet || e.target.closest("[data-close]")) sheet.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => buttons.forEach((x) => { x.hidden = true; }));
 })();

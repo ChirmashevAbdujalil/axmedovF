@@ -32,7 +32,7 @@ from reportlab.platypus import (
 
 from .docgen import CRITERION_LABEL, HEADER_FILL, _image_layout, _image_size_cm, _prepared_image
 
-FONT_DIR = Path(__file__).resolve().parent / "fonts"
+FONT_DIR = Path(__file__).resolve().parent / "static" / "reports" / "fonts"
 FONT = "Serif"
 
 

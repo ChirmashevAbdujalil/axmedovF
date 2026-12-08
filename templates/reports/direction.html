@@ -4,22 +4,34 @@
 {% block page_title %}{{ direction.icon }} {{ direction.name }}{% endblock %}
 {% block top_actions %}
   {% if entries %}
+  <a href="{% url 'reports:preview' year.pk direction.pk %}" class="btn btn-light">👁 Ko‘rish</a>
   <a href="{% url 'reports:download' year.pk direction.pk 'docx' %}" class="btn btn-word" data-loading="Tayyorlanmoqda">📄 Word</a>
   <a href="{% url 'reports:download' year.pk direction.pk 'pdf' %}" class="btn btn-pdf" data-loading="Tayyorlanmoqda">📕 PDF</a>
   {% endif %}
 {% endblock %}
 {% block content %}
 <div class="stack">
-  <div class="alert info"><span>📚</span><div>Bu yo‘nalishdagi barcha hujjatlaringiz <b>bitta umumiy hujjat</b>ga birlashtiriladi. Har bir tadbir — alohida sahifa, qo‘shilgan tartibda. Yangi qo‘shganingiz oxiriga, yangi sahifadan davom etadi.</div></div>
+  <div class="alert info"><span>📚</span><div>Bu yo‘nalishdagi barcha hujjatlaringiz <b>bitta umumiy hujjat</b>ga birlashtiriladi. Har bir tadbir — alohida sahifa. {% if entries|length > 1 %}Sahifalar tartibini o‘zgartirish uchun kartani <b>⠿</b> dastagidan sudrang yoki <b>↑ ↓</b> tugmalarini bosing.{% endif %}</div></div>
 
+  <div id="entries" class="stack" data-reorder-url="{% url 'reports:reorder' year.pk direction.pk %}">
   {% for e in entries %}
-  <div class="card entry">
-    <div class="page-no">{{ forloop.counter }}<small>SAHIFA</small></div>
+  <div class="card entry" id="e{{ e.pk }}" data-id="{{ e.pk }}">
+    <div class="entry-side">
+      <div class="page-no"><span class="num">{{ forloop.counter }}</span><small>SAHIFA</small></div>
+      {% if entries|length > 1 %}
+      <div class="move">
+        <button type="button" class="handle" draggable="true" title="Sudrab joyini almashtiring" aria-label="Sudrash">⠿</button>
+        <button type="button" class="up" title="Yuqoriga" aria-label="Yuqoriga">↑</button>
+        <button type="button" class="down" title="Pastga" aria-label="Pastga">↓</button>
+      </div>
+      {% endif %}
+    </div>
     <div>
       <div class="row" style="align-items:flex-start">
         <h3 style="flex:1">{{ e.title }}</h3>
         <a href="{% url 'reports:edit' e.pk %}" class="btn btn-light btn-sm">✏️ Tahrirlash</a>
-        <form method="post" action="{% url 'reports:delete' e.pk %}" data-confirm="Bu hujjat (sahifa) o‘chirilsinmi? Bu amalni qaytarib bo‘lmaydi.">{% csrf_token %}<button class="btn btn-danger btn-sm">🗑</button></form>
+        <form method="post" action="{% url 'reports:duplicate' e.pk %}">{% csrf_token %}<button class="btn btn-light btn-sm" title="Shu sahifadan nusxa olish">⧉ Nusxa</button></form>
+        <form method="post" action="{% url 'reports:delete' e.pk %}" data-confirm="Bu hujjat (sahifa) o‘chirilsinmi? Bu amalni qaytarib bo‘lmaydi.">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish">🗑</button></form>
       </div>
       <div class="meta">
         {% if e.event_date %}<span>📅 {{ e.event_date|date:"d.m.Y" }}</span>{% endif %}
@@ -37,8 +49,11 @@
     </div>
   </div>
   {% empty %}
+  </div><div>
   <div class="card empty"><div class="big">📭</div><h3>Bu yo‘nalishda hali hujjat yo‘q</h3><p class="muted">Birinchi tadbiringizni qo‘shing — u umumiy hujjatning 1-sahifasi bo‘ladi.</p></div>
   {% endfor %}
+  </div>
+  <div class="saved-hint hidden" id="order-status" role="status"></div>
 
   <div class="center"><a href="{% url 'reports:create' %}?direction={{ direction.pk }}" class="btn btn-primary btn-lg">➕ Shu yo‘nalishga yangi hujjat qo‘shish</a></div>
 </div>

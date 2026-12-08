@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "accounts",
     "tg",
     "reports",
+    "stats",
     "core",
 ]
 

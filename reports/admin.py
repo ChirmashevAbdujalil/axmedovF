@@ -31,7 +31,7 @@ class EntryImageInline(admin.TabularInline):
 @admin.action(description="Tanlanganlarni bitta Word hujjat qilib yuklash")
 def export_docx(modeladmin, request, queryset):
     qs = queryset.select_related("direction", "user__faculty", "user__tutor").prefetch_related("images")
-    data = build_docx(qs.order_by("user_id", "direction__order", "created_at"))
+    data = build_docx(qs.order_by("user_id", "direction__order", "position", "created_at"))
     resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     resp["Content-Disposition"] = 'attachment; filename="hujjatlar.docx"'
     return resp

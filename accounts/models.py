@@ -103,6 +103,12 @@ class User(AbstractUser):
     sig_deputy = models.CharField("Dekan o‘rinbosari (imzo)", max_length=120, blank=True)
     sig_tutor = models.CharField("Tyutor (imzo)", max_length=120, blank=True)
     sig_student = models.CharField("Talaba (imzo)", max_length=120, blank=True)
+    managed_faculty = models.ForeignKey(
+        Faculty, verbose_name="Statistikani ko‘radigan fakulteti (dekanat)", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="managers",
+        help_text="Dekanat xodimi uchun: statistika sahifasida faqat shu fakultet ko‘rinadi. "
+                  "Bo‘sh bo‘lsa — admin (is_staff) barcha fakultetlarni ko‘radi.",
+    )
 
     class Meta:
         verbose_name = "Talaba"
@@ -154,3 +160,8 @@ class User(AbstractUser):
     @property
     def profile_complete(self):
         return all([self.first_name, self.last_name, self.phone, self.faculty_id, self.tutor_id, self.course])
+
+
+def can_view_stats(user):
+    """Statistika: superuser/staff yoki dekanat xodimi (managed_faculty belgilangan)."""
+    return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.managed_faculty_id))

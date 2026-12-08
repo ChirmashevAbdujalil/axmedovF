@@ -1,3 +1,4 @@
+import json
 import re
 from urllib.parse import quote
 
@@ -6,15 +7,16 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count
-from django.http import HttpResponse
+from django.core.files.base import ContentFile
+from django.db.models import Count, F
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from tg.decorators import subscription_required
 
-from .docgen import PdfError, build_docx, fits_one_page
+from .docgen import PdfError, _image_layout, _image_size_cm, build_docx, fits_one_page
 from .pdfgen import build_pdf
 from .forms import EntryForm, process_upload
 from .models import AcademicYear, Direction, Entry, EntryImage
@@ -75,7 +77,7 @@ def direction_detail(request, year_id, direction_id):
     entries = (
         Entry.objects.filter(user=request.user, year=year, direction=direction)
         .prefetch_related("images")
-        .order_by("created_at", "id")
+        .order_by("position", "created_at", "id")
     )
     return render(
         request,
@@ -125,6 +127,7 @@ def entry_create(request):
             with transaction.atomic():
                 entry = form.save(commit=False)
                 entry.user = request.user
+                entry.move_to_end()  # umumiy hujjat davomiga, yangi sahifa
                 entry.save()
                 _save_images(entry, files, 0)
             count = Entry.objects.filter(user=request.user, year=entry.year, direction=entry.direction).count()
@@ -140,6 +143,7 @@ def entry_create(request):
 @protected
 def entry_edit(request, pk):
     entry = get_object_or_404(Entry, pk=pk, user=request.user)
+    old_group = (entry.year_id, entry.direction_id)
     form = EntryForm(request.POST or None, instance=entry)
     if request.method == "POST":
         remove_ids = {int(x) for x in request.POST.getlist("remove_images") if x.isdigit()}
@@ -149,7 +153,10 @@ def entry_edit(request, pk):
         files = _validate_images(form, files, existing=keep.count())
         if valid and not form.errors:
             with transaction.atomic():
-                form.save()
+                entry = form.save(commit=False)
+                if (entry.year_id, entry.direction_id) != old_group:
+                    entry.move_to_end()  # boshqa yo'nalishga o'tsa — o'sha hujjat oxiriga
+                entry.save()
                 for img in entry.images.filter(pk__in=remove_ids):
                     img.delete()
                 last = keep.order_by("-order").first()
@@ -174,15 +181,54 @@ def entry_delete(request, pk):
     return redirect("reports:direction", year_id, direction_id)
 
 
+@protected
+@require_POST
+def reorder(request, year_id, direction_id):
+    """Sahifalar yangi tartibi: {"ids": [5, 2, 9, ...]} — talabaning shu guruhdagi barcha sahifalari."""
+    try:
+        ids = [int(x) for x in json.loads(request.body.decode("utf-8")).get("ids", [])]
+    except (ValueError, TypeError, AttributeError):
+        return JsonResponse({"ok": False, "error": "Noto‘g‘ri so‘rov"}, status=400)
+    group = Entry.objects.filter(user=request.user, year_id=year_id, direction_id=direction_id)
+    if sorted(ids) != sorted(group.values_list("id", flat=True)):
+        return JsonResponse({"ok": False, "error": "Ro‘yxat eskirgan — sahifani yangilang"}, status=409)
+    with transaction.atomic():
+        for pos, pk in enumerate(ids, start=1):
+            group.filter(pk=pk).update(position=pos)
+    return JsonResponse({"ok": True})
+
+
+@protected
+@require_POST
+def entry_duplicate(request, pk):
+    """Sahifadan nusxa: matn va rasmlar bilan, asl sahifadan keyin qo'yiladi."""
+    src = get_object_or_404(Entry, pk=pk, user=request.user)
+    with transaction.atomic():
+        src.siblings().filter(position__gt=src.position).update(position=F("position") + 1)
+        images = list(src.images.all())
+        copy = Entry.objects.get(pk=src.pk)
+        copy.pk = None
+        copy.title = (src.title + " (nusxa)")[:400]
+        copy.position = src.position + 1
+        copy.save()
+        for im in images:
+            try:
+                with im.image.open("rb") as fh:
+                    EntryImage.objects.create(entry=copy, image=ContentFile(fh.read(), name="img.jpg"), order=im.order)
+            except (FileNotFoundError, OSError):
+                continue  # diskdan yo'qolgan rasm nusxa olishni to'xtatmasin
+    messages.success(request, "Nusxa yaratildi — uni tahrirlab, yangi tadbir ma’lumotlarini kiriting.")
+    return redirect(reverse("reports:direction", args=[src.year_id, src.direction_id]) + f"#e{copy.pk}")
+
+
 def _filename(*parts):
     raw = "_".join(p for p in parts if p)
     safe = re.sub(r"[^\w\-]+", "_", raw, flags=re.UNICODE).strip("_")
     return safe[:120] or "hujjat"
 
 
-@protected
-def download(request, year_id, direction_id, fmt):
-    """direction_id=0 bo'lsa — barcha yo'nalishlar bitta hujjatda."""
+def _document_entries(request, year_id, direction_id):
+    """Umumiy hujjat sahifalari: direction_id=0 bo'lsa — barcha yo'nalishlar bitta hujjatda."""
     year = get_object_or_404(AcademicYear, pk=year_id)
     qs = (
         Entry.objects.filter(user=request.user, year=year)
@@ -191,11 +237,46 @@ def download(request, year_id, direction_id, fmt):
     )
     if direction_id:
         direction = get_object_or_404(Direction, pk=direction_id)
-        qs = qs.filter(direction=direction).order_by("created_at", "id")
-        label = direction.name
-    else:
-        qs = qs.order_by("direction__order", "direction__name", "created_at", "id")
-        label = "Barcha_yonalishlar"
+        return year, direction, direction.name, qs.filter(direction=direction).order_by("position", "created_at", "id")
+    qs = qs.order_by("direction__order", "direction__name", "position", "created_at", "id")
+    return year, None, "Barcha_yonalishlar", qs
+
+
+@protected
+def preview(request, year_id, direction_id):
+    """Hujjatni yuklab olmasdan, A4 sahifalar ko'rinishida brauzerda ko'rish."""
+    year, direction, label, qs = _document_entries(request, year_id, direction_id)
+    pages = []
+    for e in qs:
+        imgs = [im for im in e.images.all() if im.image]
+        rows = []
+        if imgs:
+            layout, max_w = _image_layout(len(imgs))
+            w, h = _image_size_cm(e, layout, max_w)
+            start = 0
+            for n in layout:
+                rows.append(imgs[start:start + n])
+                start += n
+        else:
+            w = h = 0
+        pages.append({
+            "entry": e,
+            "paragraphs": [x.strip() for x in e.summary.replace("\r", "").split("\n") if x.strip()],
+            "rows": rows,
+            "img_w": f"{w:.2f}",
+            "img_h": f"{h:.2f}",
+            "fits": fits_one_page(e, len(imgs)),
+        })
+    return render(
+        request,
+        "reports/preview.html",
+        {"year": year, "direction": direction, "direction_id": direction_id, "pages": pages, "u": request.user},
+    )
+
+
+@protected
+def download(request, year_id, direction_id, fmt):
+    year, direction, label, qs = _document_entries(request, year_id, direction_id)
     if not qs.exists():
         messages.warning(request, "Yuklab olish uchun hali hujjat yo‘q.")
         return redirect("reports:index")

@@ -60,11 +60,13 @@ class Entry(models.Model):
     role = models.CharField("Tadbirni tashkil etishdagi o‘rni", max_length=400)
     link = models.URLField("Link", max_length=500, blank=True)
     event_date = models.DateField("Tadbir sanasi", null=True, blank=True)
+    # Umumiy hujjatdagi sahifa tartibi (talaba sudrab o'zgartira oladi)
+    position = models.PositiveIntegerField("Tartib", default=0, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["created_at", "id"]
+        ordering = ["position", "created_at", "id"]
         verbose_name = "Hujjat (tadbir)"
         verbose_name_plural = "Hujjatlar (tadbirlar)"
         indexes = [models.Index(fields=["user", "year", "direction"])]
@@ -75,6 +77,14 @@ class Entry(models.Model):
     @property
     def word_count(self):
         return len(self.summary.split())
+
+    def siblings(self):
+        """Shu talaba, o'quv yili va yo'nalishdagi barcha sahifalar (umumiy hujjat)."""
+        return Entry.objects.filter(user_id=self.user_id, year_id=self.year_id, direction_id=self.direction_id)
+
+    def move_to_end(self):
+        last = self.siblings().exclude(pk=self.pk).aggregate(m=models.Max("position"))["m"]
+        self.position = (last or 0) + 1
 
 
 def image_path(instance, filename):

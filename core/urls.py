@@ -7,4 +7,7 @@ app_name = "core"
 urlpatterns = [
     path("", views.home, name="home"),
     path("kabinet/", views.dashboard, name="dashboard"),
+    path("manifest.webmanifest", views.manifest, name="manifest"),
+    path("sw.js", views.service_worker, name="sw"),
+    path("offline/", views.offline, name="offline"),
 ]

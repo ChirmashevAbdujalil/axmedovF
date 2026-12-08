@@ -14,13 +14,17 @@
       <div class="nav-label">Akkaunt</div>
       <a href="{% url 'accounts:profile' %}" class="{% if url == 'accounts:profile' %}active{% endif %}"><span class="ico">👤</span> Profil</a>
       <a href="{% url 'tg:gate' %}" class="{% if url == 'tg:gate' %}active{% endif %}"><span class="ico">✈️</span> Telegram obuna</a>
-      {% if user.is_staff %}
+      {% if user.is_staff or user.managed_faculty_id %}
       <div class="nav-label">Boshqaruv</div>
+      <a href="{% url 'stats:index' %}" class="{% if url == 'stats:index' %}active{% endif %}"><span class="ico">📊</span> Statistika</a>
+      {% endif %}
+      {% if user.is_staff %}
       <a href="{% url 'tg:setup' %}" class="{% if url == 'tg:setup' %}active{% endif %}"><span class="ico">🤖</span> Bot holati</a>
       <a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>
       {% endif %}
     </nav>
     <div class="sidebar-foot">
+      <button type="button" class="install-btn" data-install hidden>📲 Telefonga o‘rnatish<small>Ilova kabi ikonka bilan</small></button>
       <a href="{% url 'accounts:profile' %}" class="user-chip">
         {% include "partials/avatar.html" with u=user %}
         <span><span class="name">{{ user.first_name|default:user.username }} {{ user.last_name }}</span><br><span class="sub">@{{ user.username }}</span></span>

@@ -63,4 +63,5 @@ class UserAdmin(BaseUserAdmin):
     actions = [export_csv]
     fieldsets = BaseUserAdmin.fieldsets + (
         ("Talaba ma’lumotlari", {"fields": ("phone", "faculty", "tutor", "course", "group", "avatar")}),
+        ("Dekanat statistikasi", {"fields": ("managed_faculty",)}),
     )

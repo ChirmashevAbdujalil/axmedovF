@@ -21,6 +21,7 @@
     <div class="center" style="padding:0 1rem"><div style="font-size:1.6rem;font-weight:800">{{ filled }}</div><div class="muted small">yo‘nalish</div></div>
     {% if total and year %}
     <div class="row">
+      <a href="{% url 'reports:preview' year.pk 0 %}" class="btn btn-light btn-sm">👁 Hammasini ko‘rish</a>
       <a href="{% url 'reports:download' year.pk 0 'docx' %}" class="btn btn-word btn-sm" data-loading="Tayyorlanmoqda">📄 Hammasi · Word</a>
       <a href="{% url 'reports:download' year.pk 0 'pdf' %}" class="btn btn-pdf btn-sm" data-loading="Tayyorlanmoqda">📕 Hammasi · PDF</a>
     </div>
@@ -38,7 +39,8 @@
         {% if year %}
         <a href="{% url 'reports:create' %}?direction={{ d.pk }}" class="btn btn-primary btn-sm">➕ Qo‘shish</a>
         {% if d.count %}
-          <a href="{% url 'reports:direction' year.pk d.pk %}" class="btn btn-light btn-sm">👁 Ko‘rish</a>
+          <a href="{% url 'reports:direction' year.pk d.pk %}" class="btn btn-light btn-sm">📂 Ochish</a>
+          <a href="{% url 'reports:preview' year.pk d.pk %}" class="btn btn-light btn-sm" title="Brauzerda sahifama-sahifa ko‘rish">👁</a>
           <a href="{% url 'reports:download' year.pk d.pk 'docx' %}" class="btn btn-word btn-sm" title="Word" data-loading="…">W</a>
           <a href="{% url 'reports:download' year.pk d.pk 'pdf' %}" class="btn btn-pdf btn-sm" title="PDF" data-loading="…">PDF</a>
         {% endif %}
