@@ -1,0 +1,77 @@
+{% extends "app.html" %}
+{% block title %}{% if entry %}Tahrirlash{% else %}Hujjat qo‘shish{% endif %}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="{% url 'reports:index' %}">Hujjatlar</a> / {% if entry %}tahrirlash{% else %}yangi{% endif %}</div>{% endblock %}
+{% block page_title %}{% if entry %}✏️ Hujjatni tahrirlash{% else %}➕ Yangi hujjat qo‘shish{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate class="stack" style="max-width:900px">
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+
+  <div class="card">
+    <div class="card-head"><h3>1. Yo‘nalish va o‘quv yili</h3></div>
+    <div class="grid grid-2" style="gap:0 1rem">
+      {% include "partials/field.html" with field=form.direction %}
+      {% include "partials/field.html" with field=form.year %}
+    </div>
+    <p class="help" style="margin:0">Tanlangan yo‘nalish nomi hujjatning <b>yuqori o‘ng burchagiga</b> yoziladi va shu yo‘nalishdagi umumiy hujjat davomiga yangi sahifa bo‘lib qo‘shiladi.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>2. Sarlavha va umumiy ma’lumot</h3></div>
+    {% include "partials/field.html" with field=form.title %}
+    {% include "partials/field.html" with field=form.summary %}
+    <p class="help">Maslahat: 1-xatboshida tadbir haqida, 2-xatboshida o‘zingizning ishtirokingiz haqida yozing.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>3. Jadval ma’lumotlari</h3></div>
+    <div class="grid grid-2" style="gap:0 1rem">
+      {% include "partials/field.html" with field=form.event_name %}
+      {% include "partials/field.html" with field=form.event_place %}
+    </div>
+    {% include "partials/field.html" with field=form.role %}
+    <div class="grid grid-2" style="gap:0 1rem">
+      {% include "partials/field.html" with field=form.link %}
+      {% include "partials/field.html" with field=form.event_date %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>4. Rasmlar</h3><div class="spacer"></div><span id="images-info" class="badge gray">0 / {{ max_images }}</span></div>
+    {% if entry and entry.images.all %}
+    <p class="muted small">Mavjud rasmlar (o‘chirish uchun ✕ ni bosing):</p>
+    <div class="previews" style="margin-bottom:1rem">
+      {% for im in entry.images.all %}
+      <div class="preview existing">
+        <img src="{{ im.image.url }}" alt="">
+        <label class="rm" title="O‘chirish"><input type="checkbox" name="remove_images" value="{{ im.pk }}">✕</label>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="dropzone" data-max="{{ max_images }}">
+      <div class="big">🖼</div>
+      <b>Rasmlarni shu yerga tashlang yoki bosib tanlang</b>
+      <div class="muted small">Ko‘pi bilan {{ max_images }} ta · JPG, PNG · har biri 10 MB gacha. Rasmlar hujjatda bir xil o‘lchamda chiroyli joylashadi.</div>
+    </div>
+    <input type="file" name="images" id="images-input" multiple accept="image/*" class="hidden">
+    <div class="previews" id="new-previews"></div>
+  </div>
+
+  <div class="card flat" style="background:var(--surface-2)">
+    <h3>🖊 Imzolar avtomatik qo‘shiladi</h3>
+    <p class="muted small" style="margin:0">
+      Fakultet dekani: <b>{{ user.faculty.dean_name|default:"—" }}</b> ·
+      Dekan o‘rinbosari: <b>{{ user.faculty.deputy_dean_name|default:"—" }}</b> ·
+      Tyutor: <b>{{ user.tutor.signature|default:"—" }}</b> ·
+      Talaba: <b>{{ user.signature }}</b>
+      — <a href="{% url 'accounts:profile' %}">profilda o‘zgartirish</a>
+    </p>
+  </div>
+
+  <div class="sticky-actions">
+    <a href="{% if entry %}{% url 'reports:direction' entry.year_id entry.direction_id %}{% else %}{% url 'reports:index' %}{% endif %}" class="btn btn-light">Bekor qilish</a>
+    <button class="btn btn-primary btn-lg">💾 {% if entry %}Saqlash{% else %}Hujjatni qo‘shish{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

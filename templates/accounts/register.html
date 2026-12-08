@@ -1,0 +1,26 @@
+{% extends "auth.html" %}
+{% block title %}Ro‘yxatdan o‘tish{% endblock %}
+{% block box_class %}wide{% endblock %}
+{% block content %}
+<h1>Ro‘yxatdan o‘tish</h1>
+<p class="muted">Bir daqiqada akkaunt yarating. Platforma talabalar uchun <b>mutlaqo bepul</b>.</p>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  <div class="grid grid-2" style="gap:0 1rem">
+    {% include "partials/field.html" with field=form.last_name %}
+    {% include "partials/field.html" with field=form.first_name %}
+    {% include "partials/field.html" with field=form.username %}
+    {% include "partials/field.html" with field=form.phone %}
+    {% include "partials/field.html" with field=form.faculty %}
+    {% include "partials/field.html" with field=form.tutor %}
+    {% include "partials/field.html" with field=form.course %}
+    <div></div>
+    {% include "partials/field.html" with field=form.password1 %}
+    {% include "partials/field.html" with field=form.password2 %}
+  </div>
+  <button class="btn btn-primary btn-lg btn-block">Ro‘yxatdan o‘tish</button>
+</form>
+<p class="center muted" style="margin-top:1.2rem">Akkauntingiz bormi? <a href="{% url 'accounts:login' %}"><b>Kirish</b></a></p>
+<script id="tutors-data" type="application/json">{{ tutors_json|safe }}</script>
+{% endblock %}

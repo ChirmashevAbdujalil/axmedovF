@@ -1,0 +1,64 @@
+{% extends "app.html" %}
+{% block title %}Profil{% endblock %}
+{% block page_title %}Mening profilim{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start" id="profile-grid">
+  <form method="post" enctype="multipart/form-data" class="card" novalidate>
+    {% csrf_token %}
+    <div class="profile-head" style="margin-bottom:1.5rem">
+      <div class="avatar-edit">
+        {% include "partials/avatar.html" with u=user size="xl" id="avatar-preview" %}
+        <label for="id_avatar" title="Rasmni o‘zgartirish">📷</label>
+        {{ form.avatar }}
+      </div>
+      <div>
+        <h2 style="margin:0">{{ user.last_name }} {{ user.first_name }}</h2>
+        <div class="muted">@{{ user.username }}{% if user.faculty %} · {{ user.faculty }}{% endif %}</div>
+        <div class="row" style="margin-top:.5rem">
+          {% if user.profile_complete %}<span class="badge success">✓ Profil to‘liq</span>{% else %}<span class="badge warning">Profil to‘liq emas</span>{% endif %}
+          {% if user.avatar %}<label class="badge gray" style="cursor:pointer">{{ form.remove_avatar }} Rasmni o‘chirish</label>{% endif %}
+        </div>
+        {% if form.avatar.errors %}<ul class="errors">{% for e in form.avatar.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    </div>
+    {% include "partials/form_errors.html" %}
+    <div class="grid grid-2" style="gap:0 1rem">
+      {% include "partials/field.html" with field=form.last_name %}
+      {% include "partials/field.html" with field=form.first_name %}
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.course %}
+      {% include "partials/field.html" with field=form.faculty %}
+      {% include "partials/field.html" with field=form.tutor %}
+      {% include "partials/field.html" with field=form.group %}
+    </div>
+    <div class="row" style="justify-content:flex-end"><button class="btn btn-primary">💾 Saqlash</button></div>
+  </form>
+
+  <div class="stack">
+    <div class="card">
+      <h3>🖊 Hujjatdagi imzolar</h3>
+      <p class="muted small">Bu ma’lumotlar profilingizdan avtomatik olinadi va har bir hujjat oxiriga yoziladi.</p>
+      <table class="mini-table" style="text-align:left">
+        <tr><td style="text-align:left">Fakultet dekani</td><td><b>{{ user.faculty.dean_name|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Dekan o‘rinbosari</td><td><b>{{ user.faculty.deputy_dean_name|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Tyutor</td><td><b>{{ user.tutor.signature|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Talaba</td><td><b>{{ user.signature|default:"—" }}</b></td></tr>
+      </table>
+      <p class="help">Dekan ma’lumotlari noto‘g‘ri bo‘lsa, administratorga murojaat qiling.</p>
+    </div>
+    <details class="card" {% if open_pwd %}open{% endif %}>
+      <summary>🔒 Parolni o‘zgartirish</summary>
+      <form method="post" action="{% url 'accounts:change_password' %}" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_errors.html" with form=pwd_form %}
+        {% include "partials/field.html" with field=pwd_form.old_password %}
+        {% include "partials/field.html" with field=pwd_form.new_password1 %}
+        {% include "partials/field.html" with field=pwd_form.new_password2 %}
+        <button class="btn btn-light btn-block">Parolni yangilash</button>
+      </form>
+    </details>
+  </div>
+</div>
+<script id="tutors-data" type="application/json">{{ tutors_json|safe }}</script>
+<style>@media (max-width:1000px){#profile-grid{grid-template-columns:1fr!important}}</style>
+{% endblock %}

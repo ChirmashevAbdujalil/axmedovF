@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body %}
+{% with url=request.resolver_match.view_name %}
+<div class="app">
+  <aside class="sidebar">
+    <a href="{% url 'core:dashboard' %}" class="brand">
+      <span class="brand-logo">🎓</span>
+      <span>{{ SITE_NAME }}<small>Ijtimoiy faollik indeksi</small></span>
+    </a>
+    <nav class="nav">
+      <a href="{% url 'core:dashboard' %}" class="{% if url == 'core:dashboard' %}active{% endif %}"><span class="ico">🏠</span> Bosh sahifa</a>
+      <a href="{% url 'reports:index' %}" class="{% if url == 'reports:index' or url == 'reports:direction' %}active{% endif %}"><span class="ico">📂</span> Hujjatlarni shakllantirish</a>
+      <a href="{% url 'reports:create' %}" class="{% if url == 'reports:create' %}active{% endif %}"><span class="ico">➕</span> Hujjat qo‘shish</a>
+      <div class="nav-label">Akkaunt</div>
+      <a href="{% url 'accounts:profile' %}" class="{% if url == 'accounts:profile' %}active{% endif %}"><span class="ico">👤</span> Profil</a>
+      <a href="{% url 'tg:gate' %}" class="{% if url == 'tg:gate' %}active{% endif %}"><span class="ico">✈️</span> Telegram obuna</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>{% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      <a href="{% url 'accounts:profile' %}" class="user-chip">
+        {% include "partials/avatar.html" with u=user %}
+        <span><span class="name">{{ user.first_name|default:user.username }} {{ user.last_name }}</span><br><span class="sub">@{{ user.username }}</span></span>
+      </a>
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin-top:.6rem">{% csrf_token %}
+        <button class="btn btn-ghost btn-sm btn-block" style="color:#94a3b8">↩︎ Chiqish</button>
+      </form>
+    </div>
+  </aside>
+  <div class="backdrop"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" type="button" aria-label="Menyu">☰</button>
+      <div>
+        {% block crumbs %}{% endblock %}
+        <h1>{% block page_title %}{% endblock %}</h1>
+      </div>
+      <div class="spacer"></div>
+      {% block top_actions %}{% endblock %}
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

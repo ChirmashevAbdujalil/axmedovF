@@ -1,0 +1,52 @@
+{% extends "app.html" %}
+{% block title %}Telegram obuna{% endblock %}
+{% block page_title %}Telegram orqali tasdiqlash{% endblock %}
+{% block content %}
+{% url 'reports:index' as reports_url %}
+<div class="gate card" data-status-url="{% url 'tg:status' %}" data-next="{{ next|default:reports_url }}" data-linked="{% if state.link.is_linked %}1{% else %}0{% endif %}">
+  {% if state.reason == 'not_linked' %}
+    <div class="big-ico">✈️</div>
+    <h2>Bo‘limdan bepul foydalanish uchun bir qadam qoldi</h2>
+    <p class="muted">“Hujjatlarni shakllantirish” bo‘limi quyidagi Telegram kanallarga a’zo bo‘lgan talabalar uchun <b>bepul</b> ochiladi.</p>
+    <ol class="steps">
+      <li><span>Pastdagi tugmani bosing — maxsus botimiz ochiladi.</span></li>
+      <li><span>Botda <b>START</b> tugmasini bosing — akkauntingiz avtomatik bog‘lanadi.</span></li>
+      <li><span>Bot ko‘rsatgan kanallarga a’zo bo‘ling va <b>«Tekshirish»</b>ni bosing.</span></li>
+      <li><span>Shu sahifaga qayting — bo‘lim avtomatik ochiladi.</span></li>
+    </ol>
+  {% elif state.reason == 'left' %}
+    <div class="big-ico warn">⛔️</div>
+    <h2>Siz bu funksiyadan foydalana olmaysiz</h2>
+    <p>Chunki siz quyidagi Telegram kanal(lar)dan <b>chiqib ketgansiz</b>. Kanalga qayta a’zo bo‘lganingizdan so‘ng bo‘lim yana ochiladi.</p>
+    <div class="alert success" style="text-align:left"><span>🛡</span><div>Xavotir olmang: platformadagi barcha ma’lumotlaringiz va hujjatlaringiz <b>saqlanib qolgan</b>.</div></div>
+  {% else %}
+    <div class="big-ico">📢</div>
+    <h2>Kanallarga a’zo bo‘ling</h2>
+    <p class="muted">Telegram akkauntingiz bog‘langan{% if state.link.tg_username %} (<b>@{{ state.link.tg_username }}</b>){% endif %}. Endi quyidagi kanallarga a’zo bo‘ling.</p>
+  {% endif %}
+
+  {% if state.missing %}
+  <div class="channels">
+    {% for c in state.missing %}
+    <div class="channel"><span class="ci">📣</span><b style="flex:1">{{ c.title }}</b><a href="{{ c.url }}" target="_blank" rel="noopener" class="btn btn-tg btn-sm">A’zo bo‘lish</a></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="row" style="justify-content:center;margin-top:1rem">
+    {% if deep_link %}
+      <a href="{{ deep_link }}" target="_blank" rel="noopener" class="btn btn-tg btn-lg">✈️ {% if state.reason == 'not_linked' %}Botga o‘tish va tasdiqlash{% else %}Botda qayta tekshirish{% endif %}</a>
+    {% else %}
+      <div class="alert warning" style="text-align:left"><span>⚙️</span><div>Telegram bot hali sozlanmagan. Administrator <code>.env</code> faylida <code>TELEGRAM_BOT_TOKEN</code> va <code>TELEGRAM_BOT_USERNAME</code> ni kiritishi kerak.</div></div>
+    {% endif %}
+    {% if state.link.is_linked %}<a href="{% url 'tg:gate' %}" class="btn btn-light btn-lg">🔄 Qayta tekshirish</a>{% endif %}
+  </div>
+  <p style="margin-top:1.2rem"><span class="pulse">Tasdiqlash kutilmoqda — sahifa avtomatik yangilanadi</span></p>
+
+  {% if state.link.is_linked %}
+  <form method="post" action="{% url 'tg:unlink' %}" data-confirm="Telegram akkauntni uzib, boshqasini bog‘lamoqchimisiz?" style="margin-top:1rem">{% csrf_token %}
+    <button class="btn btn-ghost btn-sm">Boshqa Telegram akkauntni bog‘lash</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %} · Ijtimoiy faollik indeksi</title>
+  <meta name="description" content="Talabalar uchun “Ijtimoiy faollik indeksi — Grantni qayta taqsimlash” tanloviga hujjatlarni bepul shakllantirish platformasi.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if messages %}
+  <div class="toasts">
+    {% for m in messages %}
+    <div class="toast {{ m.tags }}">
+      <span>{% if m.tags == 'success' %}✅{% elif m.tags == 'warning' %}⚠️{% elif m.tags == 'error' %}⛔️{% else %}ℹ️{% endif %}</span>
+      <div>{{ m }}</div>
+      <button type="button" aria-label="Yopish">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block body %}{% endblock %}
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

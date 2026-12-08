@@ -1,0 +1,77 @@
+{% extends "app.html" %}
+{% block title %}Kabinet{% endblock %}
+{% block crumbs %}<div class="crumbs">{% if year %}O‘quv yili: {{ year }}{% endif %}</div>{% endblock %}
+{% block page_title %}Salom, {{ user.first_name|default:user.username }}! 👋{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="hero-card">
+    <h2>Grant tanloviga tayyorgarlik</h2>
+    <p>Ijtimoiy faolligingiz bo‘yicha hujjatlarni yo‘nalishlar kesimida yig‘ib boring. Har bir yangi tadbir umumiy hujjatga yangi sahifa bo‘lib qo‘shiladi.</p>
+    <div class="row">
+      {% if state.allowed %}
+        <a href="{% url 'reports:create' %}" class="btn btn-light">➕ Hujjat qo‘shish</a>
+        <a href="{% url 'reports:index' %}" class="btn btn-ghost" style="color:#fff">Hujjatlarim →</a>
+      {% else %}
+        <a href="{% url 'tg:gate' %}" class="btn btn-light">✈️ Telegram orqali tasdiqlash</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if not state.allowed %}
+  <div class="alert {% if state.reason == 'left' %}danger{% else %}info{% endif %}">
+    <span>{% if state.reason == 'left' %}⛔️{% else %}ℹ️{% endif %}</span>
+    <div>
+      {% if state.reason == 'left' %}
+        <b>Siz Telegram kanal(lar)dan chiqib ketgansiz.</b> Shu sababli “Hujjatlarni shakllantirish” bo‘limi vaqtincha yopildi. Ma’lumotlaringiz saqlanib qolgan — kanalga qayta a’zo bo‘lsangiz, bo‘lim yana ochiladi.
+      {% else %}
+        “Hujjatlarni shakllantirish” bo‘limidan foydalanish uchun Telegram kanallarga a’zoligingizni tasdiqlang.
+      {% endif %}
+      <a href="{% url 'tg:gate' %}"><b>Tasdiqlash →</b></a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-4">
+    <div class="card stat"><div class="ico">📄</div><div><div class="val">{{ total_entries }}</div><div class="lbl">Jami hujjat (sahifa)</div></div></div>
+    <div class="card stat"><div class="ico" style="background:#ecfdf5">🧭</div><div><div class="val">{{ filled }} / {{ directions|length }}</div><div class="lbl">To‘ldirilgan yo‘nalishlar</div></div></div>
+    <div class="card stat"><div class="ico" style="background:#fff7ed">🖼</div><div><div class="val">{{ total_images }}</div><div class="lbl">Yuklangan rasmlar</div></div></div>
+    <div class="card stat"><div class="ico" style="background:#e0f2fe">✈️</div><div><div class="val" style="font-size:1.05rem">{% if state.allowed %}<span class="badge success">Tasdiqlangan</span>{% elif state.reason == 'left' %}<span class="badge danger">Kanaldan chiqqan</span>{% else %}<span class="badge warning">Tasdiqlanmagan</span>{% endif %}</div><div class="lbl">Telegram obuna</div></div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start" id="dash-grid">
+    <div class="card">
+      <div class="card-head"><h3>🧭 Yo‘nalishlar bo‘yicha jarayon</h3><div class="spacer"></div><span class="badge">{{ progress }}%</span></div>
+      <div class="progress" style="margin-bottom:1.2rem"><span style="width:{{ progress }}%"></span></div>
+      <div class="stack" style="--gap:.6rem">
+        {% for d in directions %}
+        <div class="row" style="gap:.7rem">
+          <span style="font-size:1.2rem;width:28px">{{ d.icon }}</span>
+          <span style="flex:1">{{ d.name }}</span>
+          {% if d.count %}<span class="badge success">{{ d.count }} ta</span>{% else %}<span class="badge gray">bo‘sh</span>{% endif %}
+        </div>
+        {% empty %}<p class="muted">Yo‘nalishlar hali kiritilmagan.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3>✅ Tayyorgarlik</h3><div class="spacer"></div><span class="badge">{{ checklist_done }}/{{ checklist|length }}</span></div>
+        <ul class="checklist">
+          {% for label, done, link in checklist %}
+          <li class="{% if done %}done{% endif %}"><a href="{% url link %}"><span class="dot">{% if done %}✓{% endif %}</span><span class="t">{{ label }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🕘 So‘nggi hujjatlar</h3>
+        {% for e in recent %}
+          <div style="padding:.55rem 0;border-bottom:1px solid var(--border)">
+            <div style="font-weight:600;font-size:.92rem">{{ e.title|truncatechars:70 }}</div>
+            <div class="muted small">{{ e.direction.icon }} {{ e.direction }} · {{ e.created_at|date:"d.m.Y" }}</div>
+          </div>
+        {% empty %}<p class="muted small">Hali hujjat qo‘shilmagan.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+<style>@media (max-width:1000px){#dash-grid{grid-template-columns:1fr!important}}</style>
+{% endblock %}

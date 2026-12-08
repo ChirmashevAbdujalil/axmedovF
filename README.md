@@ -1,0 +1,209 @@
+# 🎓 Faollik.uz — Ijtimoiy faollik indeksi platformasi
+
+Bu platforma talabalarga o'quv yili oxiridagi **“Ijtimoiy faollik indeksi — Grantni qayta taqsimlash”** tanloviga hujjat tayyorlashda yordam beradi. Platforma **to'liq bepul**.
+
+Talaba tadbirlari haqidagi ma'lumotni shaklga kiritadi. Platforma ularni namunaviy shablon asosida **Word (.docx)** va **PDF** hujjatga aylantiradi. Bitta yo'nalishdagi barcha tadbirlar bitta umumiy hujjatga yig'iladi, har bir tadbir alohida sahifadan boshlanadi.
+
+## Imkoniyatlar
+
+### Talaba uchun
+
+- **Ro'yxatdan o'tish.** Talaba quyidagilarni kiritadi: username, familiya, ism, telefon, fakultet, tyutor, bosqich (1, 2, 3, 4 yoki magistratura) va parol.
+  - Tyutorlar ro'yxati tanlangan fakultetga qarab avtomatik filtrlanadi.
+- **Profil.** Barcha ma'lumotlarni tahrirlash, profil rasmi qo'yish va parolni o'zgartirish mumkin. Rasm avtomatik kvadrat qilib qirqiladi.
+- **Hujjatlarni shakllantirish bo'limi.**
+  - Avval o'quv yili tanlanadi (2026-2027).
+  - Yo'nalishlar kartochkalar ko'rinishida chiqadi. Har birida nechta sahifa borligi, "Qo'shish", "Ko'rish", Word va PDF tugmalari bor.
+  - Har bir hujjat uchun talaba quyidagilarni kiritadi:
+    - sarlavha;
+    - umumiy ma'lumot (200 so'zgacha, jonli so'z hisoblagichi bilan);
+    - jadval uchun tadbir nomi, o'tkazilgan joy va tashkil etishdagi o'rni;
+    - Link;
+    - 6 tagacha rasm (drag & drop, oldindan ko'rish bilan).
+  - "Fakultet dekani", "Dekan o'rinbosari", "Tyutor" va "Talaba" imzolari profildan avtomatik olinadi.
+  - Yo'nalish nomi hujjatning yuqori o'ng burchagiga yoziladi.
+  - Bir yo'nalishdagi hujjatlar bitta umumiy faylga birlashadi. Yangi qo'shilgan tadbir oldingilarning davomiga, yangi sahifadan yoziladi.
+  - Hujjatni tahrirlash, o'chirish va rasmlarini almashtirish mumkin.
+  - **Barcha yo'nalishlarni bitta faylda** (Word yoki PDF) yuklab olish ham mumkin.
+- **Kabinet.** Statistika, yo'nalishlar bo'yicha jarayon foizi, tayyorgarlik ro'yxati va so'nggi hujjatlar ko'rsatiladi.
+
+### Telegram orqali majburiy obuna
+
+1. Talaba "Botga o'tish" tugmasini bosadi va maxsus bir martalik havola (`?start=<token>`) bilan botga o'tadi.
+2. Bot START bosgan foydalanuvchini platformadagi akkauntga bog'laydi. Bitta Telegram akkaunt faqat bitta platforma akkauntiga bog'lanadi.
+3. Bot admin kiritgan kanallarning har biriga a'zolikni `getChatMember` orqali tekshiradi va natijani bazaga yozadi.
+4. Platforma sahifasi har 3 soniyada holatni so'raydi. Tasdiqlangach, bo'lim avtomatik ochiladi.
+5. Talaba kanallardan birortasidan chiqib ketsa, platforma buni keyingi tekshiruvda aniqlaydi va **"Siz bu funksiyadan foydalana olmaysiz, chunki siz ushbu kanaldan chiqib ketgansiz"** degan xabarni chiqaradi. Bu tekshiruv bo'limga har kirganda bo'ladi, standart holatda 60 soniyalik kesh bilan.
+6. Bu vaqtda talabaning **hech qanday ma'lumoti o'chmaydi**. Kanalga qayta a'zo bo'lganidan keyin bo'lim yana ochiladi.
+
+### Admin panel (`/admin/`)
+
+| Bo'lim | Nima qilinadi |
+|---|---|
+| **Fakultetlar** | Fakultet nomi, dekan va dekan o'rinbosarining imzo uchun ismi (masalan, `S.Ahmadjonov`). Tyutorlar shu sahifaning o'zida qo'shiladi |
+| **Tyutorlar** | Fakultetga biriktirilgan tyutorlar |
+| **Ijtimoiy faollik yo'nalishlari** | Nomi, emoji, talabalar uchun izoh, tartibi, faol yoki faol emasligi |
+| **O'quv yillari** | Masalan, `2026-2027`. Qaysi biri standart ekanini belgilash mumkin |
+| **Telegram kanallar** | Majburiy obuna kanallari. "Bot kanalda admin ekanini tekshirish" amali ham bor |
+| **Telegram bog'lanishlar** | Kim bog'langani va a'zolik holati. Obunani qo'lda qayta tekshirish mumkin |
+| **Talabalar** | Qidiruv, filtrlar va **CSV (Excel) eksport** |
+| **Hujjatlar** | Barcha hujjatlar. Tanlanganlarini bitta Word faylga yuklab olish mumkin |
+
+### Hujjat formati
+
+Hujjat namunaviy faylga mos keladi:
+
+- **Sahifa:** A4. Hoshiyalar: chapda 3 sm, o'ngda 1,5 sm, yuqori va pastda 2 sm.
+- **Shrift:** Times New Roman, 14 pt.
+- **Yuqori qator:** chapda *“Ijtimoiy faollik indeksini baholash mezoni”*, o'ngda yo'nalish nomi (qalin, kursiv).
+- **Sarlavha** va **MA'LUMOT** markazda, qalin. Matn eni bo'yicha tekislangan, xatboshi 1,25 sm.
+- **Jadval:** 3 ustun. Sarlavha qatori `#B4C6E7` rangda, matn 12 pt.
+- **Link:** bosiladigan giperhavola.
+- **Rasmlar:**
+  - hammasi bir xil 3:2 nisbatda qirqiladi va siqiladi;
+  - qatorlarga avtomatik joylashadi: 1 ta, 2 ta, 3 ta yoki 3+3;
+  - o'lchami sahifada qolgan joyga qarab tanlanadi, shuning uchun 200 so'zlik matn va 6 ta rasm bilan ham har bir tadbir odatda **bitta sahifaga sig'adi**.
+- **Imzolar** bloki ikki sahifaga bo'linib ketmaydi.
+- PDF LibreOffice orqali yaratiladi, shuning uchun Word'dagi ko'rinish aynan saqlanadi.
+
+## Ishga tushirish (lokal)
+
+```bash
+python -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+cp .env.example .env
+```
+
+`.env` faylida `DJANGO_DEBUG=True` qiling va bot ma'lumotlarini kiriting.
+
+```bash
+python manage.py migrate
+```
+
+```bash
+python manage.py load_initial
+```
+
+Bu buyruq fakultetlar, tyutorlar, yo'nalishlar va o'quv yilini `data/initial.json` faylidan yuklaydi.
+
+```bash
+python manage.py createsuperuser
+```
+
+```bash
+python manage.py runserver
+```
+
+Boshqa terminalda botni ishga tushiring:
+
+```bash
+python manage.py runbot
+```
+
+PDF ishlashi uchun serverda **LibreOffice** o'rnatilgan bo'lishi kerak. Ubuntu'da:
+
+```bash
+sudo apt install libreoffice-writer fonts-liberation
+```
+
+## Telegram botni sozlash
+
+1. [@BotFather](https://t.me/BotFather) orqali bot yarating. Tokenni `TELEGRAM_BOT_TOKEN` ga, bot username'ini `TELEGRAM_BOT_USERNAME` ga yozing.
+2. **Botni har bir majburiy kanalga ADMIN qilib qo'shing.** Busiz Telegram a'zolikni tekshirishga ruxsat bermaydi.
+3. Admin panel → *Telegram kanallar* bo'limiga kanalni qo'shing:
+   - `chat_id`: `@kanal_username`, yopiq kanal uchun esa `-100...`;
+   - `url`: `https://t.me/...`.
+4. "Bot kanalda admin ekanini tekshirish" amali bilan sozlamani tekshiring.
+5. Botni ishga tushirishning ikki usuli bor:
+   - **Long-polling** (eng oddiy): `python manage.py runbot`
+   - **Webhook** (HTTPS kerak): `SITE_URL` ni to'g'ri yozing, keyin `python manage.py setwebhook` ni ishga tushiring.
+6. Ixtiyoriy: barcha obunalarni muntazam qayta tekshirish uchun cron qo'shing:
+
+```bash
+*/30 * * * * cd /app && python manage.py recheck_subscriptions
+```
+
+## Fakultet va tyutorlar ro'yxatini kiritish
+
+Ikki usul bor:
+
+1. **Admin panel** orqali qo'lda kiritish.
+2. **`data/initial.json`** faylini tahrirlash. Hozir unda **namunaviy** ma'lumotlar bor. Fayl tuzilishi:
+
+```json
+{
+  "faculties": [
+    {"name": "Fakultet nomi", "dean_name": "S.Ahmadjonov", "deputy_dean_name": "G.Yusupova",
+     "tutors": [{"last_name": "Norboyev", "first_name": "Akmal"}]}
+  ]
+}
+```
+
+Keyin quyidagi buyruqni ishga tushiring:
+
+```bash
+python manage.py load_initial
+```
+
+Buyruqni qayta ishga tushirish xavfsiz: mavjud ma'lumotlar o'chmaydi.
+
+## Docker bilan ishga tushirish
+
+```bash
+cp .env.example .env
+```
+
+`.env` faylini to'ldiring, keyin:
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec web python manage.py load_initial
+```
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+Docker image ichida LibreOffice ham bor, shuning uchun PDF darhol ishlaydi.
+
+## Testlar
+
+```bash
+python manage.py test tests
+```
+
+Testlar quyidagilarni tekshiradi:
+
+- ro'yxatdan o'tish va fakultet–tyutor mosligi;
+- bot orqali bog'lanish va bir martalik token;
+- kanalga a'zo bo'lish, chiqib ketish va qayta a'zo bo'lish (ma'lumotlar saqlanib qolishi bilan);
+- 200 so'z va 6 ta rasm cheklovlari;
+- boshqa talabaning hujjatiga kira olmaslik;
+- Word hujjatning tuzilishi.
+
+## Loyiha tuzilishi
+
+```
+config/      — sozlamalar, URL'lar
+accounts/    — foydalanuvchi, fakultet, tyutor, ro'yxatdan o'tish, profil
+tg/          — Telegram kanallar, bot, obunani tekshirish
+reports/     — o'quv yili, yo'nalish, hujjatlar, Word/PDF generator (docgen.py)
+core/        — bosh sahifa, kabinet, load_initial buyrug'i
+templates/   — HTML shablonlar
+static/      — CSS va JS
+data/        — boshlang'ich ma'lumotlar (initial.json)
+tests/       — avtomatik testlar
+```

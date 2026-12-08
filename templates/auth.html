@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth">
+  <section class="auth-side">
+    <a href="{% url 'core:home' %}" class="brand"><span class="brand-logo" style="background:rgba(255,255,255,.2)">🎓</span><span>{{ SITE_NAME }}<small style="color:rgba(255,255,255,.75)">Ijtimoiy faollik indeksi</small></span></a>
+    <div>
+      <h2>Grant tanloviga hujjatlaringizni bir necha daqiqada tayyorlang</h2>
+      <ul>
+        <li><span>📝</span> Shaklni to‘ldiring — hujjat namunaga mos shakllanadi</li>
+        <li><span>📚</span> Har bir yo‘nalish bo‘yicha bitta umumiy hujjat</li>
+        <li><span>⬇️</span> Word va PDF formatda yuklab oling</li>
+        <li><span>💯</span> Mutlaqo bepul</li>
+      </ul>
+    </div>
+    <small style="opacity:.75;position:relative;z-index:1">“Ijtimoiy faollik indeksi — Grantni qayta taqsimlash” tanlovi uchun</small>
+  </section>
+  <section class="auth-main">
+    <div class="auth-box {% block box_class %}{% endblock %}">{% block content %}{% endblock %}</div>
+  </section>
+</div>
+{% endblock %}

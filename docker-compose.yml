@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    environment:
+      SQLITE_PATH: /app/db/db.sqlite3
+    ports: ["8000:8000"]
+    volumes:
+      - ./media:/app/media
+      - ./db:/app/db
+    restart: unless-stopped
+  # Webhook ishlatmasangiz, bot long-polling rejimida alohida ishlaydi
+  bot:
+    build: .
+    env_file: .env
+    environment:
+      SQLITE_PATH: /app/db/db.sqlite3
+    command: python manage.py runbot
+    volumes:
+      - ./db:/app/db
+    depends_on: [web]
+    restart: unless-stopped

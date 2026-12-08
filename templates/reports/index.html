@@ -1,0 +1,53 @@
+{% extends "app.html" %}
+{% block title %}Hujjatlarni shakllantirish{% endblock %}
+{% block crumbs %}<div class="crumbs">Bo‘lim</div>{% endblock %}
+{% block page_title %}Hujjatlarni shakllantirish{% endblock %}
+{% block top_actions %}<a href="{% url 'reports:create' %}" class="btn btn-primary">➕ Hujjat qo‘shish</a>{% endblock %}
+{% block content %}
+<div class="stack">
+  {% if not user.profile_complete %}
+  <div class="alert warning"><span>⚠️</span><div>Profilingiz to‘liq emas — hujjat oxiridagi imzolar (tyutor, dekan) bo‘sh chiqishi mumkin. <a href="{% url 'accounts:profile' %}"><b>Profilni to‘ldirish →</b></a></div></div>
+  {% endif %}
+
+  <div class="card row">
+    <div>
+      <div class="muted small">O‘quv yilini tanlang</div>
+      <div class="year-switch" style="margin-top:.35rem">
+        {% for y in years %}<a href="?year={{ y.pk }}" class="{% if y == year %}on{% endif %}">{{ y }}</a>{% empty %}<span class="muted small" style="padding:.4rem">O‘quv yili kiritilmagan</span>{% endfor %}
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="center" style="padding:0 1rem"><div style="font-size:1.6rem;font-weight:800">{{ total }}</div><div class="muted small">sahifa</div></div>
+    <div class="center" style="padding:0 1rem"><div style="font-size:1.6rem;font-weight:800">{{ filled }}</div><div class="muted small">yo‘nalish</div></div>
+    {% if total and year %}
+    <div class="row">
+      <a href="{% url 'reports:download' year.pk 0 'docx' %}" class="btn btn-word btn-sm" data-loading="Tayyorlanmoqda">📄 Hammasi · Word</a>
+      <a href="{% url 'reports:download' year.pk 0 'pdf' %}" class="btn btn-pdf btn-sm" data-loading="Tayyorlanmoqda">📕 Hammasi · PDF</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-3">
+    {% for d in directions %}
+    <div class="card dir-card {% if d.count %}has{% endif %}">
+      <span class="count">{% if d.count %}<span class="badge success">{{ d.count }} sahifa</span>{% else %}<span class="badge gray">bo‘sh</span>{% endif %}</span>
+      <div class="emoji">{{ d.icon|default:"📌" }}</div>
+      <h3>{{ d.name }}</h3>
+      <p class="desc">{{ d.description|default:"Ushbu yo‘nalish bo‘yicha tadbirlaringizni qo‘shing." }}</p>
+      <div class="actions">
+        {% if year %}
+        <a href="{% url 'reports:create' %}?direction={{ d.pk }}" class="btn btn-primary btn-sm">➕ Qo‘shish</a>
+        {% if d.count %}
+          <a href="{% url 'reports:direction' year.pk d.pk %}" class="btn btn-light btn-sm">👁 Ko‘rish</a>
+          <a href="{% url 'reports:download' year.pk d.pk 'docx' %}" class="btn btn-word btn-sm" title="Word" data-loading="…">W</a>
+          <a href="{% url 'reports:download' year.pk d.pk 'pdf' %}" class="btn btn-pdf btn-sm" title="PDF" data-loading="…">PDF</a>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="card empty" style="grid-column:1/-1"><div class="big">🧭</div><h3>Yo‘nalishlar hali kiritilmagan</h3><p class="muted">Administrator ijtimoiy faollik yo‘nalishlarini admin paneldan qo‘shishi kerak.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

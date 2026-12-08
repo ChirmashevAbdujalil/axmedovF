@@ -1,0 +1,1 @@
+{% if u.avatar %}<img src="{{ u.avatar.url }}" alt="" class="avatar {{ size }}" {% if id %}id="{{ id }}"{% endif %}>{% else %}<span class="avatar {{ size }}" {% if id %}id="{{ id }}"{% endif %}>{{ u.initials }}</span>{% endif %}

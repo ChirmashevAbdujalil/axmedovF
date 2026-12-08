@@ -1,0 +1,15 @@
+{% extends "auth.html" %}
+{% block title %}Kirish{% endblock %}
+{% block content %}
+<h1>Xush kelibsiz! 👋</h1>
+<p class="muted">Akkauntingizga kiring va hujjatlaringizni shakllantirishda davom eting.</p>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  {% include "partials/field.html" with field=form.username %}
+  {% include "partials/field.html" with field=form.password %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn-primary btn-lg btn-block">Kirish</button>
+</form>
+<p class="center muted" style="margin-top:1.2rem">Akkauntingiz yo‘qmi? <a href="{% url 'accounts:register' %}"><b>Ro‘yxatdan o‘ting</b></a></p>
+{% endblock %}

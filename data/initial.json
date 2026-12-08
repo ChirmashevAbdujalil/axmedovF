@@ -1,0 +1,35 @@
+{
+  "_izoh": "Bu NAMUNAVIY ma'lumotlar. Haqiqiy fakultetlar, tyutorlar va yo'nalishlar ro'yxatini shu faylga yozib `python manage.py load_initial` buyrug'ini qayta ishga tushiring yoki admin paneldan tahrirlang. Buyruq mavjud yozuvlarni o'chirmaydi, faqat qo'shadi/yangilaydi.",
+  "academic_years": [
+    {"name": "2026-2027", "is_active": true, "is_default": true}
+  ],
+  "faculties": [
+    {
+      "name": "Iqtisodiyot va boshqaruv fakulteti",
+      "dean_name": "S.Ahmadjonov",
+      "deputy_dean_name": "G.Yusupova",
+      "tutors": [
+        {"last_name": "Norboyev", "first_name": "Akmal"},
+        {"last_name": "Karimova", "first_name": "Dilnoza"}
+      ]
+    },
+    {
+      "name": "Energetika fakulteti",
+      "dean_name": "",
+      "deputy_dean_name": "",
+      "tutors": [
+        {"last_name": "Tursunov", "first_name": "Jasur"}
+      ]
+    }
+  ],
+  "directions": [
+    {"name": "Kitobxonlik madaniyati", "icon": "📚", "description": "Kitobxonlik tanlovlari, “Zukko kitobxon” ligasi, kitob taqdimotlari, mutolaa kechalari."},
+    {"name": "“5 muhim tashabbus” doirasidagi faollik", "icon": "🎯", "description": "Tashabbuslar doirasidagi to‘garak va loyihalardagi ishtirok."},
+    {"name": "Ma’naviy-ma’rifiy tadbirlar", "icon": "🕊️", "description": "Ma’rifat darslari, davra suhbatlari, uchrashuvlar."},
+    {"name": "Volontyorlik faoliyati", "icon": "🤝", "description": "Xayriya aksiyalari, ko‘ngillilik loyihalari, hashar va jamoat ishlari."},
+    {"name": "Sport faoliyati", "icon": "🏅", "description": "Sport musobaqalari, spartakiadalar, sport to‘garaklari."},
+    {"name": "Ilmiy faoliyat", "icon": "🔬", "description": "Ilmiy konferensiyalar, maqolalar, olimpiadalar, startap tanlovlari."},
+    {"name": "Madaniyat va san’at", "icon": "🎭", "description": "Teatr, muzey, ko‘rik-tanlovlar, ijodiy kechalar."},
+    {"name": "Yoshlar tashkilotlaridagi faollik", "icon": "🌱", "description": "Yoshlar ittifoqi, talabalar kengashi va boshqa tashkilotlardagi faoliyat."}
+  ]
+}
