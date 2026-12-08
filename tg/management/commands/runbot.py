@@ -9,7 +9,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from tg.bot import handle_update
-from tg.services import api
+from tg.services import api, webhook_enabled
 
 
 class Command(BaseCommand):
@@ -18,6 +18,11 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         if not settings.TELEGRAM_BOT_TOKEN:
             raise CommandError("TELEGRAM_BOT_TOKEN sozlanmagan (.env)")
+        if webhook_enabled():
+            raise CommandError(
+                "Bot webhook rejimida — u saytning o‘zida ishlaydi, runbot kerak emas. "
+                "Majburan polling uchun .env da TELEGRAM_MODE=polling qiling."
+            )
         api("deleteWebhook", drop_pending_updates=False)
         me = api("getMe")
         self.stdout.write(self.style.SUCCESS(f"Bot ishga tushdi: @{me['username']}"))

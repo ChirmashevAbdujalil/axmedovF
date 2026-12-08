@@ -14,7 +14,8 @@ from django.views.decorators.http import require_POST
 
 from tg.decorators import subscription_required
 
-from .docgen import PdfError, build_docx, docx_to_pdf, fits_one_page
+from .docgen import PdfError, build_docx, fits_one_page
+from .pdfgen import build_pdf
 from .forms import EntryForm, process_upload
 from .models import AcademicYear, Direction, Entry, EntryImage
 
@@ -204,16 +205,17 @@ def download(request, year_id, direction_id, fmt):
             "Diqqat: profilingiz to‘liq emas — imzo qismidagi ba’zi ma’lumotlar bo‘sh chiqadi.",
         )
 
-    data = build_docx(qs, core_title=f"{label} — {year.name}")
+    title = f"{label} — {year.name}"
     name = _filename(request.user.last_name, request.user.first_name, label, year.name)
     if fmt == "pdf":
         try:
-            data = docx_to_pdf(data)
+            data = build_pdf(qs, title=title)
         except PdfError as exc:
             messages.error(request, f"{exc}. Word formatda yuklab oling.")
             return redirect(request.META.get("HTTP_REFERER") or reverse("reports:index"))
         ctype, ext = "application/pdf", "pdf"
     else:
+        data = build_docx(qs, core_title=title)
         ctype, ext = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"
     resp = HttpResponse(data, content_type=ctype)
     resp["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(name)}.{ext}"

@@ -127,3 +127,38 @@ def deep_link(link: TelegramLink):
     if not bot:
         return ""
     return f"https://t.me/{bot}?start={link.token}"
+
+
+# ------------------------------------------------------------------ webhook
+def webhook_url():
+    from django.urls import reverse
+
+    return settings.SITE_URL + reverse("tg:webhook", args=[settings.TELEGRAM_WEBHOOK_SECRET])
+
+
+def webhook_enabled():
+    """Bot sayt ichida (webhook orqali) ishlashi kerakmi?"""
+    mode = settings.TELEGRAM_MODE
+    if mode == "polling" or not settings.TELEGRAM_BOT_TOKEN:
+        return False
+    return mode == "webhook" or settings.SITE_URL.startswith("https://")
+
+
+def set_webhook():
+    api(
+        "setWebhook",
+        url=webhook_url(),
+        secret_token=settings.TELEGRAM_WEBHOOK_SECRET,
+        allowed_updates=["message", "callback_query"],
+        max_connections=20,
+    )
+    return api("getWebhookInfo")
+
+
+def ensure_webhook():
+    """Webhook to'g'ri manzilga o'rnatilganini tekshiradi, kerak bo'lsa o'rnatadi (idempotent)."""
+    info = api("getWebhookInfo")
+    if info.get("url") != webhook_url():
+        info = set_webhook()
+        log.info("Telegram webhook o'rnatildi: %s", info.get("url"))
+    return info

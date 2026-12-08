@@ -14,7 +14,11 @@
       <div class="nav-label">Akkaunt</div>
       <a href="{% url 'accounts:profile' %}" class="{% if url == 'accounts:profile' %}active{% endif %}"><span class="ico">👤</span> Profil</a>
       <a href="{% url 'tg:gate' %}" class="{% if url == 'tg:gate' %}active{% endif %}"><span class="ico">✈️</span> Telegram obuna</a>
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>{% endif %}
+      {% if user.is_staff %}
+      <div class="nav-label">Boshqaruv</div>
+      <a href="{% url 'tg:setup' %}" class="{% if url == 'tg:setup' %}active{% endif %}"><span class="ico">🤖</span> Bot holati</a>
+      <a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>
+      {% endif %}
     </nav>
     <div class="sidebar-foot">
       <a href="{% url 'accounts:profile' %}" class="user-chip">

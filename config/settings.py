@@ -33,6 +33,10 @@ def env_list(name, default=""):
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", True)
+if not DEBUG and SECRET_KEY.startswith("dev-only"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Serverda DJANGO_SECRET_KEY ni .env faylida o‘rnating (DEPLOY_AHOST.md ga qarang).")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
@@ -119,12 +123,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
-        if not DEBUG
-        else "django.contrib.staticfiles.storage.StaticFilesStorage"
-    },
+    # Manifestsiz saqlash: collectstatic unutilsa ham sayt "500" bermaydi
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
+# CSS/JS'ni collectstatic'siz ham to'g'ridan-to'g'ri ilova papkalaridan berish (oddiy hostinglar uchun qulay)
+WHITENOISE_USE_FINDERS = True
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -146,7 +149,10 @@ TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", "").lstrip("@")
 TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", "change-me-webhook-secret")
 # Platforma obunani necha soniyada bir qayta tekshiradi
 TELEGRAM_RECHECK_SECONDS = int(env("TELEGRAM_RECHECK_SECONDS", "60"))
-# Platformaning ochiq manzili (bot xabarlaridagi tugmalar uchun)
+# Bot rejimi: auto — SITE_URL https bo'lsa webhook (bot sayt ichida ishlaydi), aks holda
+# `python manage.py runbot` bilan polling; webhook — doim webhook; polling — hech qachon webhook o'rnatilmaydi
+TELEGRAM_MODE = env("TELEGRAM_MODE", "auto")
+# Platformaning ochiq manzili (bot xabarlaridagi tugmalar va webhook uchun)
 SITE_URL = env("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
 
 # --- Hujjat --------------------------------------------------------------
@@ -155,8 +161,15 @@ REPORT_MAX_SUMMARY_WORDS = 200
 REPORT_MAX_IMAGE_MB = 10
 # PDF uchun LibreOffice buyrug'i
 SOFFICE_BIN = env("SOFFICE_BIN", "soffice")
+# PDF dvigateli: auto (LibreOffice bo'lsa u, bo'lmasa sof Python), libreoffice, reportlab
+PDF_ENGINE = env("PDF_ENGINE", "auto")
 
 SITE_NAME = env("SITE_NAME", "Faollik.uz")
+
+# --- Terminalsiz hostinglar uchun: sayt ishga tushganda avtomatik sozlash (config/bootstrap.py)
+AUTO_MIGRATE = env_bool("AUTO_MIGRATE", False)
+ADMIN_USERNAME = env("ADMIN_USERNAME", "")
+ADMIN_PASSWORD = env("ADMIN_PASSWORD", "")
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

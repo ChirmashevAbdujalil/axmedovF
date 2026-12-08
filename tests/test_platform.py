@@ -233,3 +233,84 @@ class PlatformTests(TestCase):
         self.assertIn("A.Valiyev", texts)
         self.assertNotIn("S.Ahmadjonov", texts)
         self.assertIn("N.Komilova", texts)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, TELEGRAM_BOT_TOKEN="x", TELEGRAM_BOT_USERNAME="test_bot",
+                   TELEGRAM_WEBHOOK_SECRET="s3cret", SITE_URL="https://faollik.uz")
+class HostingTests(TestCase):
+    """Hostingga joylash: webhook (bot sayt ichida), PDF zaxira generatori, bot holati sahifasi."""
+
+    def setUp(self):
+        self.tg = FakeTelegram()
+        self.calls = []
+        orig = self.tg.__call__
+
+        def fake(method, **p):
+            self.calls.append(method)
+            if method == "getMe":
+                return {"id": 1, "username": "test_bot"}
+            if method == "getWebhookInfo":
+                return {"url": "", "pending_update_count": 0}
+            return orig(method, **p)
+
+        for target in ("tg.services.api", "tg.bot.api", "tg.views.api"):
+            pt = mock.patch(target, fake)
+            pt.start()
+            self.addCleanup(pt.stop)
+
+    def test_webhook_mode_auto(self):
+        from tg.services import webhook_enabled, webhook_url
+
+        self.assertTrue(webhook_enabled())
+        self.assertEqual(webhook_url(), "https://faollik.uz/telegram/webhook/s3cret/")
+        with override_settings(SITE_URL="http://127.0.0.1:8000"):
+            self.assertFalse(webhook_enabled())
+        with override_settings(TELEGRAM_MODE="polling"):
+            self.assertFalse(webhook_enabled())
+
+    def test_ensure_webhook_sets_when_missing(self):
+        from tg.services import ensure_webhook
+
+        ensure_webhook()
+        self.assertIn("setWebhook", self.calls)
+
+    def test_webhook_endpoint_requires_secret(self):
+        url = reverse("tg:webhook", args=["s3cret"])
+        body = '{"update_id": 1}'
+        r = self.client.post(url, body, content_type="application/json")
+        self.assertEqual(r.status_code, 403)  # sarlavhasiz
+        r = self.client.post(url, body, content_type="application/json",
+                             HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN="s3cret")
+        self.assertEqual(r.status_code, 200)
+
+    def test_setup_page_staff_only(self):
+        u = User.objects.create_user("st", password="Test12345!", is_staff=True)
+        self.client.login(username="st", password="Test12345!")
+        r = self.client.get(reverse("tg:setup"))
+        self.assertContains(r, "@test_bot")
+        self.client.post(reverse("tg:setup"), {"action": "set"})
+        self.assertIn("setWebhook", self.calls)
+        u.is_staff = False
+        u.save()
+        self.assertEqual(self.client.get(reverse("tg:setup")).status_code, 302)
+
+    def test_pdf_without_libreoffice(self):
+        from reports.pdfgen import build_pdf
+
+        fac = Faculty.objects.create(name="F", dean_name="S.Ahmadjonov")
+        user = User.objects.create_user("p", password="x", first_name="Bobur", last_name="Yusupov", faculty=fac)
+        y = AcademicYear.objects.create(name="2026-2027")
+        d = Direction.objects.create(name="Kitobxonlik madaniyati")
+        e = Entry.objects.create(user=user, year=y, direction=d, title="Sarlavha “qo‘shtirnoq”", summary="Matn <b>&",
+                                 event_name="E", event_place="P", role="R", link="https://t.me/a/1")
+        with mock.patch("reports.docgen.find_soffice", return_value=None):
+            data = build_pdf([e])
+        self.assertTrue(data.startswith(b"%PDF"))
+
+    def test_bootstrap_auto_setup(self):
+        from config import bootstrap
+
+        with override_settings(AUTO_MIGRATE=True, ADMIN_USERNAME="boss", ADMIN_PASSWORD="Boss12345!"):
+            bootstrap._auto_setup()
+        self.assertTrue(User.objects.filter(username="boss", is_superuser=True).exists())
+        self.assertTrue(Faculty.objects.exists())

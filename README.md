@@ -66,6 +66,14 @@ Hujjat namunaviy faylga mos keladi:
 - **Imzolar** bloki ikki sahifaga bo'linib ketmaydi.
 - PDF LibreOffice orqali yaratiladi, shuning uchun Word'dagi ko'rinish aynan saqlanadi.
 
+## 🚀 Serverga joylash (ahost.uz)
+
+Bosqichma-bosqich qo'llanma: **[DEPLOY_AHOST.md](DEPLOY_AHOST.md)**. U oddiy cPanel hostingni ham, VPS'ni ham qamrab oladi.
+
+Serverda bot **saytning ichida (webhook)** ishlaydi, alohida jarayon kerak emas. `SITE_URL` `https://` bilan boshlansa, webhook avtomatik o'rnatiladi. Holatni saytdagi **🤖 Bot holati** sahifasida ko'rish mumkin (faqat adminlar uchun).
+
+PDF serverda LibreOffice bo'lmasa ham yaratiladi: u holda platforma sof Python (reportlab) generatoriga o'tadi va Word'dagi joylashuvni takrorlaydi.
+
 ## Ishga tushirish (lokal)
 
 ```bash
@@ -125,8 +133,8 @@ sudo apt install libreoffice-writer fonts-liberation
    - `url`: `https://t.me/...`.
 4. "Bot kanalda admin ekanini tekshirish" amali bilan sozlamani tekshiring.
 5. Botni ishga tushirishning ikki usuli bor:
-   - **Long-polling** (eng oddiy): `python manage.py runbot`
-   - **Webhook** (HTTPS kerak): `SITE_URL` ni to'g'ri yozing, keyin `python manage.py setwebhook` ni ishga tushiring.
+   - **Lokal kompyuterda** (`SITE_URL=http://...`): `python manage.py runbot`
+   - **Serverda** (`SITE_URL=https://...`): hech narsa qilish kerak emas, sayt webhookni o'zi o'rnatadi va bot sayt ichida ishlaydi.
 6. Ixtiyoriy: barcha obunalarni muntazam qayta tekshirish uchun cron qo'shing:
 
 ```bash

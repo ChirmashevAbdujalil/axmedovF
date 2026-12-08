@@ -3,6 +3,7 @@ import logging
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
@@ -11,7 +12,17 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .bot import handle_update
-from .services import deep_link, get_link, subscription_state
+from .models import Channel, TelegramLink
+from .services import (
+    TelegramError,
+    api,
+    deep_link,
+    get_link,
+    set_webhook,
+    subscription_state,
+    webhook_enabled,
+    webhook_url,
+)
 
 log = logging.getLogger(__name__)
 
@@ -78,3 +89,45 @@ def webhook(request, secret):
     except Exception:  # Telegram qayta-qayta yubormasligi uchun doim 200
         log.exception("Webhook update xatosi")
     return JsonResponse({"ok": True})
+
+
+@staff_member_required
+def setup(request):
+    """Admin uchun: bot, webhook va kanallar holati — terminalsiz boshqarish."""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "set":
+                set_webhook()
+                messages.success(request, "Webhook o‘rnatildi. Bot endi sayt ichida ishlaydi.")
+            elif action == "delete":
+                api("deleteWebhook")
+                messages.info(request, "Webhook o‘chirildi (polling rejimi: runbot kerak bo‘ladi).")
+        except TelegramError as exc:
+            messages.error(request, f"Telegram xatosi: {exc}")
+        return redirect("tg:setup")
+
+    ctx = {
+        "token_set": bool(settings.TELEGRAM_BOT_TOKEN),
+        "mode": settings.TELEGRAM_MODE,
+        "webhook_enabled": webhook_enabled(),
+        "expected_url": webhook_url(),
+        "site_https": settings.SITE_URL.startswith("https://"),
+        "linked": TelegramLink.objects.exclude(telegram_id=None).count(),
+        "subscribed": TelegramLink.objects.filter(is_subscribed=True).count(),
+    }
+    try:
+        me = api("getMe")
+        info = api("getWebhookInfo")
+        ctx.update(me=me, info=info, ok=True)
+        rows = []
+        for ch in Channel.objects.all():
+            try:
+                st = api("getChatMember", chat_id=ch.chat_id, user_id=me["id"]).get("status")
+                rows.append((ch, st == "administrator", "admin" if st == "administrator" else f"admin emas ({st})"))
+            except TelegramError as exc:
+                rows.append((ch, False, str(exc)))
+        ctx["channels"] = rows
+    except TelegramError as exc:
+        ctx.update(ok=False, error=str(exc))
+    return render(request, "tg/setup.html", ctx)

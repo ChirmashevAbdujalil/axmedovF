@@ -1,7 +1,9 @@
-Django>=5.1,<6
+# Python 3.10+ da Django 5.x, eski Python (3.8–3.9) li hostinglarda 4.2 LTS o‘rnatiladi
+Django>=4.2,<6
 python-docx>=1.1
 Pillow>=10.0
 requests>=2.31
+reportlab>=4.0
 python-dotenv>=1.0
 whitenoise>=6.6
 gunicorn>=22.0

@@ -1,0 +1,56 @@
+{% extends "app.html" %}
+{% block title %}Bot holati{% endblock %}
+{% block crumbs %}<div class="crumbs">Boshqaruv</div>{% endblock %}
+{% block page_title %}🤖 Telegram bot holati{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:900px">
+  {% if not token_set %}
+    <div class="alert danger"><span>⛔️</span><div><b>TELEGRAM_BOT_TOKEN</b> sozlanmagan. Uni serverdagi <code>.env</code> fayliga (yoki cPanel → Setup Python App → Environment variables) qo‘shing.</div></div>
+  {% elif not ok %}
+    <div class="alert danger"><span>⛔️</span><div>Telegram bilan bog‘lanib bo‘lmadi: <b>{{ error }}</b></div></div>
+  {% endif %}
+
+  <div class="grid grid-3">
+    <div class="card stat"><div class="ico">🤖</div><div><div class="val" style="font-size:1.05rem">{% if me %}@{{ me.username }}{% else %}—{% endif %}</div><div class="lbl">Bot</div></div></div>
+    <div class="card stat"><div class="ico" style="background:#ecfdf5">🔗</div><div><div class="val">{{ linked }}</div><div class="lbl">Bog‘langan talabalar</div></div></div>
+    <div class="card stat"><div class="ico" style="background:#e0f2fe">✅</div><div><div class="val">{{ subscribed }}</div><div class="lbl">Barcha kanallarga a’zo</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Ishlash rejimi</h3><div class="spacer"></div>
+      {% if webhook_enabled %}<span class="badge success">Webhook — bot sayt ichida ishlaydi</span>{% else %}<span class="badge warning">Polling — runbot kerak</span>{% endif %}
+    </div>
+    {% if webhook_enabled %}
+      <p class="muted">Telegram har bir xabarni to‘g‘ridan-to‘g‘ri saytga yuboradi. Alohida jarayon kerak emas — sayt ishlab tursa, bot ham ishlaydi.</p>
+    {% elif not site_https %}
+      <p class="muted">Webhook uchun sayt <b>https://</b> manzilda bo‘lishi va <code>SITE_URL</code> shu manzilga sozlangan bo‘lishi kerak. Hozir: <code>{{ request.scheme }}://{{ request.get_host }}</code>. Lokal kompyuterda <code>python manage.py runbot</code> ishlating.</p>
+    {% endif %}
+    <table class="mini-table" style="text-align:left">
+      <tr><td style="text-align:left;width:38%">Kutilayotgan webhook manzili</td><td style="text-align:left"><code style="word-break:break-all">{{ expected_url }}</code></td></tr>
+      <tr><td style="text-align:left">Telegram’dagi joriy webhook</td><td style="text-align:left">
+        {% if info.url %}<code style="word-break:break-all">{{ info.url }}</code>
+          {% if info.url == expected_url %}<span class="badge success">to‘g‘ri</span>{% else %}<span class="badge danger">boshqa manzil</span>{% endif %}
+        {% else %}<span class="badge gray">o‘rnatilmagan</span>{% endif %}</td></tr>
+      <tr><td style="text-align:left">Navbatdagi xabarlar</td><td style="text-align:left">{{ info.pending_update_count|default:0 }}</td></tr>
+      {% if info.last_error_message %}<tr><td style="text-align:left">Oxirgi xato</td><td style="text-align:left;color:var(--danger)">{{ info.last_error_message }}</td></tr>{% endif %}
+    </table>
+    {% if ok %}
+    <div class="row" style="margin-top:1rem">
+      <form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="set" {% if not site_https %}disabled{% endif %}>🔗 Webhookni o‘rnatish / yangilash</button></form>
+      {% if info.url %}<form method="post" data-confirm="Webhook o‘chirilsa, bot runbot ishga tushirilmaguncha javob bermaydi. Davom etilsinmi?">{% csrf_token %}<button class="btn btn-light" name="action" value="delete">Webhookni o‘chirish</button></form>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Majburiy kanallar</h3><div class="spacer"></div><a class="btn btn-light btn-sm" href="{% url 'admin:tg_channel_add' %}">➕ Kanal qo‘shish</a></div>
+    {% for ch, is_admin, note in channels %}
+      <div class="channel" style="margin-bottom:.5rem"><span class="ci">📣</span><div style="flex:1"><b>{{ ch.title }}</b><div class="muted small">{{ ch.chat_id }}{% if not ch.is_active %} · faol emas{% endif %}</div></div>
+        {% if is_admin %}<span class="badge success">✅ bot admin</span>{% else %}<span class="badge danger" title="{{ note }}">⚠️ {{ note|truncatechars:60 }}</span>{% endif %}</div>
+    {% empty %}
+      <p class="muted">Kanal qo‘shilmagan — talabalar Telegramni bog‘lashi bilan bo‘lim ochiladi.</p>
+    {% endfor %}
+    <p class="help">Bot har bir kanalda <b>administrator</b> bo‘lishi shart (hech qanday huquq berish shart emas), aks holda a’zolikni tekshira olmaydi.</p>
+  </div>
+</div>
+{% endblock %}

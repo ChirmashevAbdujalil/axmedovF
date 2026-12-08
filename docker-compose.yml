@@ -9,8 +9,11 @@ services:
       - ./media:/app/media
       - ./db:/app/db
     restart: unless-stopped
-  # Webhook ishlatmasangiz, bot long-polling rejimida alohida ishlaydi
+  # Odatda kerak emas: SITE_URL https bo'lsa bot saytning o'zida (webhook) ishlaydi.
+  # Webhooksiz (polling) ishlatish uchun: TELEGRAM_MODE=polling va
+  #   docker compose --profile polling up -d
   bot:
+    profiles: ["polling"]
     build: .
     env_file: .env
     environment:

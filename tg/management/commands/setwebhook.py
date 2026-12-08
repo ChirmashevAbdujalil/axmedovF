@@ -1,21 +1,29 @@
-"""Webhookni o'rnatish: python manage.py setwebhook"""
-from django.conf import settings
-from django.core.management.base import BaseCommand
-from django.urls import reverse
+"""Webhookni o'rnatish yoki o'chirish.
 
-from tg.services import api
+    python manage.py setwebhook           # o'rnatish (SITE_URL https bo'lishi kerak)
+    python manage.py setwebhook --info    # holatni ko'rish
+    python manage.py setwebhook --delete  # o'chirish (polling rejimiga qaytish)
+"""
+from django.core.management.base import BaseCommand
+
+from tg.services import api, set_webhook, webhook_url
 
 
 class Command(BaseCommand):
-    help = "Telegram webhookni SITE_URL asosida o‘rnatadi"
+    help = "Telegram webhookni boshqarish"
 
-    def handle(self, *args, **opts):
-        path = reverse("tg:webhook", args=[settings.TELEGRAM_WEBHOOK_SECRET])
-        url = settings.SITE_URL + path
-        api(
-            "setWebhook",
-            url=url,
-            secret_token=settings.TELEGRAM_WEBHOOK_SECRET,
-            allowed_updates=["message", "callback_query"],
-        )
-        self.stdout.write(self.style.SUCCESS(f"Webhook o‘rnatildi: {url}"))
+    def add_arguments(self, parser):
+        parser.add_argument("--info", action="store_true")
+        parser.add_argument("--delete", action="store_true")
+
+    def handle(self, *args, info=False, delete=False, **opts):
+        if delete:
+            api("deleteWebhook")
+            self.stdout.write(self.style.SUCCESS("Webhook o‘chirildi"))
+            return
+        data = api("getWebhookInfo") if info else set_webhook()
+        if not info:
+            self.stdout.write(self.style.SUCCESS(f"Webhook o‘rnatildi: {webhook_url()}"))
+        for k in ("url", "pending_update_count", "last_error_date", "last_error_message"):
+            if k in data:
+                self.stdout.write(f"  {k}: {data[k]}")
