@@ -61,10 +61,10 @@
   <div class="card flat" style="background:var(--surface-2)">
     <h3>🖊 Imzolar avtomatik qo‘shiladi</h3>
     <p class="muted small" style="margin:0">
-      Fakultet dekani: <b>{{ user.faculty.dean_name|default:"—" }}</b> ·
-      Dekan o‘rinbosari: <b>{{ user.faculty.deputy_dean_name|default:"—" }}</b> ·
-      Tyutor: <b>{{ user.tutor.signature|default:"—" }}</b> ·
-      Talaba: <b>{{ user.signature }}</b>
+      Fakultet dekani: <b>{{ user.dean_signature|default:"—" }}</b> ·
+      Dekan o‘rinbosari: <b>{{ user.deputy_signature|default:"—" }}</b> ·
+      Tyutor: <b>{{ user.tutor_signature|default:"—" }}</b> ·
+      Talaba: <b>{{ user.student_signature|default:"—" }}</b>
       — <a href="{% url 'accounts:profile' %}">profilda o‘zgartirish</a>
     </p>
   </div>

@@ -50,10 +50,13 @@ def logout_view(request):
 def profile(request):
     form = ProfileForm(request.POST or None, request.FILES or None, instance=request.user)
     pwd_form = StyledPasswordChangeForm(request.user)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Profil ma’lumotlari saqlandi.")
-        return redirect("accounts:profile")
+    if request.method == "POST":
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profil ma’lumotlari saqlandi.")
+            return redirect("accounts:profile")
+        labels = ", ".join(str(form.fields[f].label) for f in form.errors if f in form.fields)
+        messages.error(request, f"Saqlanmadi. Quyidagi maydonlarni tekshiring: {labels}." if labels else "Saqlanmadi. Xatolarni tekshiring.")
     return render(
         request,
         "accounts/profile.html",

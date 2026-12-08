@@ -5,8 +5,8 @@
 {% block top_actions %}<a href="{% url 'reports:create' %}" class="btn btn-primary">➕ Hujjat qo‘shish</a>{% endblock %}
 {% block content %}
 <div class="stack">
-  {% if not user.profile_complete %}
-  <div class="alert warning"><span>⚠️</span><div>Profilingiz to‘liq emas — hujjat oxiridagi imzolar (tyutor, dekan) bo‘sh chiqishi mumkin. <a href="{% url 'accounts:profile' %}"><b>Profilni to‘ldirish →</b></a></div></div>
+  {% if not user.dean_signature or not user.deputy_signature or not user.tutor_signature or not user.student_signature %}
+  <div class="alert warning"><span>⚠️</span><div>Hujjat oxiridagi imzolardan ba’zilari bo‘sh chiqadi (dekan, dekan o‘rinbosari, tyutor yoki talaba). <a href="{% url 'accounts:profile' %}#imzolar"><b>Profilda to‘ldirish →</b></a></div></div>
   {% endif %}
 
   <div class="card row">

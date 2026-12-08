@@ -300,12 +300,11 @@ def _images(doc, entry, images):
 
 
 def _signatures(doc, user):
-    faculty = user.faculty
     rows = [
-        ("Fakultet dekani:", faculty.dean_name if faculty else ""),
-        ("Fakultet yoshlar bilan ishlash bo‘yicha dekan o‘rinbosari:", faculty.deputy_dean_name if faculty else ""),
-        ("Tyutor:", user.tutor.signature if user.tutor else ""),
-        ("Talaba:", user.signature),
+        ("Fakultet dekani:", user.dean_signature),
+        ("Fakultet yoshlar bilan ishlash bo‘yicha dekan o‘rinbosari:", user.deputy_signature),
+        ("Tyutor:", user.tutor_signature),
+        ("Talaba:", user.student_signature),
     ]
     _para(doc, after=6).paragraph_format.line_spacing = Pt(6)
     t = doc.add_table(rows=len(rows) * 2 - 1, cols=2)

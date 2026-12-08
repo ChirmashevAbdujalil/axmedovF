@@ -98,6 +98,12 @@ class User(AbstractUser):
     group = models.CharField("Guruh", max_length=40, blank=True)
     avatar = models.ImageField("Profil rasmi", upload_to=avatar_path, blank=True)
 
+    # Hujjat oxiridagi imzolar. Bo'sh bo'lsa — fakultet/tyutor/ism-familiyadan avtomatik olinadi.
+    sig_dean = models.CharField("Fakultet dekani (imzo)", max_length=120, blank=True)
+    sig_deputy = models.CharField("Dekan o‘rinbosari (imzo)", max_length=120, blank=True)
+    sig_tutor = models.CharField("Tyutor (imzo)", max_length=120, blank=True)
+    sig_student = models.CharField("Talaba (imzo)", max_length=120, blank=True)
+
     class Meta:
         verbose_name = "Talaba"
         verbose_name_plural = "Talabalar"
@@ -109,6 +115,36 @@ class User(AbstractUser):
     @property
     def signature(self):
         return short_name(self.first_name, self.last_name)
+
+    # --- avtomatik qiymatlar (profil ma'lumotlaridan)
+    @property
+    def auto_dean_signature(self):
+        return self.faculty.dean_name if self.faculty else ""
+
+    @property
+    def auto_deputy_signature(self):
+        return self.faculty.deputy_dean_name if self.faculty else ""
+
+    @property
+    def auto_tutor_signature(self):
+        return self.tutor.signature if self.tutor else ""
+
+    # --- hujjatga yoziladigan qiymatlar: talaba kiritgani, bo'lmasa avtomatik
+    @property
+    def dean_signature(self):
+        return self.sig_dean or self.auto_dean_signature
+
+    @property
+    def deputy_signature(self):
+        return self.sig_deputy or self.auto_deputy_signature
+
+    @property
+    def tutor_signature(self):
+        return self.sig_tutor or self.auto_tutor_signature
+
+    @property
+    def student_signature(self):
+        return self.sig_student or self.signature
 
     @property
     def initials(self):

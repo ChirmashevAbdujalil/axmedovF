@@ -105,7 +105,10 @@ class ProfileForm(FacultyTutorMixin, StyledMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("last_name", "first_name", "phone", "faculty", "tutor", "course", "group", "avatar")
+        fields = (
+            "last_name", "first_name", "phone", "faculty", "tutor", "course", "group", "avatar",
+            "sig_dean", "sig_deputy", "sig_tutor", "sig_student",
+        )
         widgets = {"avatar": forms.FileInput(attrs={"accept": "image/*"})}
         labels = {"last_name": "Familiya", "first_name": "Ism"}
 
@@ -115,6 +118,18 @@ class ProfileForm(FacultyTutorMixin, StyledMixin, forms.ModelForm):
         for f in ("first_name", "last_name"):
             self.fields[f].required = True
         self.fields["group"].widget.attrs["placeholder"] = "masalan: 12-23"
+        user = self.instance
+        autos = {
+            "sig_dean": user.auto_dean_signature,
+            "sig_deputy": user.auto_deputy_signature,
+            "sig_tutor": user.auto_tutor_signature,
+            "sig_student": user.signature,
+        }
+        for name, auto in autos.items():
+            f = self.fields[name]
+            f.label = f.label.replace(" (imzo)", "")
+            f.widget.attrs.update({"placeholder": auto or "masalan: S.Ahmadjonov", "form": "profile-form"})
+            f.help_text = f"Bo‘sh qoldirsangiz: <b>{auto}</b> (avtomatik)" if auto else "Masalan: S.Ahmadjonov"
         self.fields["course"].choices = [("", "— Bosqichni tanlang —")] + list(User.Course.choices)
         self._style()
 
@@ -128,6 +143,21 @@ class ProfileForm(FacultyTutorMixin, StyledMixin, forms.ModelForm):
             except Exception:
                 raise forms.ValidationError("Rasm faylini o‘qib bo‘lmadi.")
         return f
+
+    def _clean_sig(self, name):
+        return " ".join(self.cleaned_data.get(name, "").split())
+
+    def clean_sig_dean(self):
+        return self._clean_sig("sig_dean")
+
+    def clean_sig_deputy(self):
+        return self._clean_sig("sig_deputy")
+
+    def clean_sig_tutor(self):
+        return self._clean_sig("sig_tutor")
+
+    def clean_sig_student(self):
+        return self._clean_sig("sig_student")
 
     def save(self, commit=True):
         user = super().save(commit=False)

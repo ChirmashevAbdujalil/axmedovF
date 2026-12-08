@@ -211,3 +211,25 @@ class PlatformTests(TestCase):
 
     def test_build_docx_empty(self):
         self.assertTrue(build_docx([]).startswith(b"PK"))
+
+    def test_student_can_override_signatures(self):
+        self.client.login(username="bobur", password="Test12345!")
+        data = {
+            "last_name": "Yusupov", "first_name": "Bobur", "phone": "+998901234567", "faculty": self.fac.pk,
+            "tutor": self.tutor.pk, "course": "2", "group": "",
+            "sig_dean": " A.Valiyev ", "sig_deputy": "", "sig_tutor": "N.Komilova", "sig_student": "",
+        }
+        r = self.client.post(reverse("accounts:profile"), data)
+        self.assertEqual(r.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.dean_signature, "A.Valiyev")      # talaba kiritgani
+        self.assertEqual(self.user.deputy_signature, "G.Yusupova")   # bo'sh -> avtomatik
+        self.assertEqual(self.user.tutor_signature, "N.Komilova")
+        self.assertEqual(self.user.student_signature, "B.Yusupov")
+        Entry.objects.create(user=self.user, year=self.year, direction=self.dir, title="T", summary="S",
+                             event_name="E", event_place="P", role="R")
+        doc = Document(io.BytesIO(build_docx(Entry.objects.select_related("user"))))
+        texts = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
+        self.assertIn("A.Valiyev", texts)
+        self.assertNotIn("S.Ahmadjonov", texts)
+        self.assertIn("N.Komilova", texts)

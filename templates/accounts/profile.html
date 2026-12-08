@@ -3,7 +3,7 @@
 {% block page_title %}Mening profilim{% endblock %}
 {% block content %}
 <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start" id="profile-grid">
-  <form method="post" enctype="multipart/form-data" class="card" novalidate>
+  <form method="post" enctype="multipart/form-data" class="card" novalidate id="profile-form">
     {% csrf_token %}
     <div class="profile-head" style="margin-bottom:1.5rem">
       <div class="avatar-edit">
@@ -35,16 +35,21 @@
   </form>
 
   <div class="stack">
-    <div class="card">
+    <div class="card" id="imzolar">
       <h3>🖊 Hujjatdagi imzolar</h3>
-      <p class="muted small">Bu ma’lumotlar profilingizdan avtomatik olinadi va har bir hujjat oxiriga yoziladi.</p>
-      <table class="mini-table" style="text-align:left">
-        <tr><td style="text-align:left">Fakultet dekani</td><td><b>{{ user.faculty.dean_name|default:"—" }}</b></td></tr>
-        <tr><td style="text-align:left">Dekan o‘rinbosari</td><td><b>{{ user.faculty.deputy_dean_name|default:"—" }}</b></td></tr>
-        <tr><td style="text-align:left">Tyutor</td><td><b>{{ user.tutor.signature|default:"—" }}</b></td></tr>
-        <tr><td style="text-align:left">Talaba</td><td><b>{{ user.signature|default:"—" }}</b></td></tr>
+      <p class="muted small">Har bir hujjat oxiriga shunday yoziladi. Maydonni bo‘sh qoldirsangiz, qiymat profilingizdan (fakultet, tyutor, ism-familiya) <b>avtomatik</b> olinadi.</p>
+      {% include "partials/field.html" with field=form.sig_dean %}
+      {% include "partials/field.html" with field=form.sig_deputy %}
+      {% include "partials/field.html" with field=form.sig_tutor %}
+      {% include "partials/field.html" with field=form.sig_student %}
+      <table class="mini-table" style="margin-bottom:1rem">
+        <tr><th colspan="2">Hujjatda ko‘rinishi</th></tr>
+        <tr><td style="text-align:left">Fakultet dekani:</td><td><b>{{ user.dean_signature|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Dekan o‘rinbosari:</td><td><b>{{ user.deputy_signature|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Tyutor:</td><td><b>{{ user.tutor_signature|default:"—" }}</b></td></tr>
+        <tr><td style="text-align:left">Talaba:</td><td><b>{{ user.student_signature|default:"—" }}</b></td></tr>
       </table>
-      <p class="help">Dekan ma’lumotlari noto‘g‘ri bo‘lsa, administratorga murojaat qiling.</p>
+      <button class="btn btn-primary btn-block" form="profile-form">💾 Imzolarni saqlash</button>
     </div>
     <details class="card" {% if open_pwd %}open{% endif %}>
       <summary>🔒 Parolni o‘zgartirish</summary>
