@@ -45,6 +45,7 @@ class Tutor(models.Model):
     last_name = models.CharField("Familiya", max_length=80)
     first_name = models.CharField("Ism", max_length=80)
     middle_name = models.CharField("Otasining ismi", max_length=80, blank=True)
+    phone = models.CharField("Telefon raqam", max_length=13, blank=True)
     is_active = models.BooleanField("Faol", default=True)
 
     class Meta:

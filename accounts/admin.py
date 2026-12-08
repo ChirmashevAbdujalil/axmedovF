@@ -10,7 +10,7 @@ from .models import Faculty, Tutor, User
 class TutorInline(admin.TabularInline):
     model = Tutor
     extra = 1
-    fields = ("last_name", "first_name", "middle_name", "is_active")
+    fields = ("last_name", "first_name", "middle_name", "phone", "is_active")
 
 
 @admin.register(Faculty)
@@ -31,9 +31,13 @@ class FacultyAdmin(admin.ModelAdmin):
 
 @admin.register(Tutor)
 class TutorAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "faculty", "signature", "is_active")
+    list_display = ("__str__", "faculty", "signature", "phone", "student_count", "is_active")
     list_filter = ("faculty", "is_active")
-    search_fields = ("last_name", "first_name")
+    search_fields = ("last_name", "first_name", "phone")
+
+    @admin.display(description="Talabalar")
+    def student_count(self, obj):
+        return obj.students.count()
 
 
 @admin.action(description="Tanlanganlarni CSV (Excel) ga eksport qilish")

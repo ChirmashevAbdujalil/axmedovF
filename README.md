@@ -138,13 +138,13 @@ sudo apt install libreoffice-writer fonts-liberation
 Ikki usul bor:
 
 1. **Admin panel** orqali qo'lda kiritish.
-2. **`data/initial.json`** faylini tahrirlash. Hozir unda **namunaviy** ma'lumotlar bor. Fayl tuzilishi:
+2. **`data/initial.json`** faylini tahrirlash. Unda Andijon davlat texnika institutining 5 ta fakulteti va 24 ta tyutori (telefon raqamlari bilan) kiritilgan. Dekan va dekan o'rinbosari imzolari hali bo'sh. Fayl tuzilishi:
 
 ```json
 {
   "faculties": [
     {"name": "Fakultet nomi", "dean_name": "S.Ahmadjonov", "deputy_dean_name": "G.Yusupova",
-     "tutors": [{"last_name": "Norboyev", "first_name": "Akmal"}]}
+     "tutors": [{"last_name": "Norboyev", "first_name": "Adaxamjon", "phone": "+998914919009"}]}
   ]
 }
 ```
@@ -155,7 +155,15 @@ Keyin quyidagi buyruqni ishga tushiring:
 python manage.py load_initial
 ```
 
-Buyruqni qayta ishga tushirish xavfsiz: mavjud ma'lumotlar o'chmaydi.
+Buyruqni qayta ishga tushirish xavfsiz: mavjud ma'lumotlar o'chmaydi. Fayldagi bo'sh dekan maydonlari admin panelda kiritilgan qiymatni ham o'chirmaydi.
+
+Ro'yxatdan chiqarilgan tyutor yoki fakultetni yashirish uchun `--sync` bilan ishga tushiring:
+
+```bash
+python manage.py load_initial --sync
+```
+
+`--sync` faylda yo'q fakultet va tyutorlarni o'chirmaydi, faqat "faol emas" qiladi. Ularga biriktirilgan talabalarning ma'lumotlari saqlanib qoladi.
 
 ## Docker bilan ishga tushirish
 

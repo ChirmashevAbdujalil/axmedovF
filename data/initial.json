@@ -1,35 +1,209 @@
 {
-  "_izoh": "Bu NAMUNAVIY ma'lumotlar. Haqiqiy fakultetlar, tyutorlar va yo'nalishlar ro'yxatini shu faylga yozib `python manage.py load_initial` buyrug'ini qayta ishga tushiring yoki admin paneldan tahrirlang. Buyruq mavjud yozuvlarni o'chirmaydi, faqat qo'shadi/yangilaydi.",
+  "_izoh": "Andijon davlat texnika instituti fakultetlari va tyutorlari (Tyutorlar.docx asosida). Dekan va dekan o'rinbosari imzolari (dean_name, deputy_dean_name) bo'sh — ularni shu yerga yoki admin panelga kiriting. O'zgartirgandan keyin: python manage.py load_initial --sync",
   "academic_years": [
-    {"name": "2026-2027", "is_active": true, "is_default": true}
+    {
+      "name": "2026-2027",
+      "is_active": true,
+      "is_default": true
+    }
   ],
   "faculties": [
     {
-      "name": "Iqtisodiyot va boshqaruv fakulteti",
-      "dean_name": "S.Ahmadjonov",
-      "deputy_dean_name": "G.Yusupova",
-      "tutors": [
-        {"last_name": "Norboyev", "first_name": "Akmal"},
-        {"last_name": "Karimova", "first_name": "Dilnoza"}
-      ]
-    },
-    {
-      "name": "Energetika fakulteti",
+      "name": "Avtomobilsozlik va transport fakulteti",
       "dean_name": "",
       "deputy_dean_name": "",
       "tutors": [
-        {"last_name": "Tursunov", "first_name": "Jasur"}
+        {
+          "last_name": "Yaxshiboyev",
+          "first_name": "Davronbek",
+          "phone": "+998904991333"
+        },
+        {
+          "last_name": "Norboyev",
+          "first_name": "Adaxamjon",
+          "phone": "+998914919009"
+        },
+        {
+          "last_name": "Abdurazzakova",
+          "first_name": "Merojxon",
+          "phone": "+998940517103"
+        },
+        {
+          "last_name": "Komilova",
+          "first_name": "Nargiza",
+          "phone": "+998977948287"
+        }
+      ]
+    },
+    {
+      "name": "Mexanika va kimyo muhandisligi fakulteti",
+      "dean_name": "",
+      "deputy_dean_name": "",
+      "tutors": [
+        {
+          "last_name": "Yuldashev",
+          "first_name": "Ma’rifjon",
+          "phone": "+998942027716"
+        },
+        {
+          "last_name": "Malikova",
+          "first_name": "Dilfuza",
+          "phone": "+998916049293"
+        },
+        {
+          "last_name": "Nurmatova",
+          "first_name": "Xurshidaxon",
+          "phone": "+998940517109"
+        },
+        {
+          "last_name": "Usarov",
+          "first_name": "Lutfillo",
+          "phone": "+998973395025"
+        }
+      ]
+    },
+    {
+      "name": "Intellektual boshqaruv va kompyuter tizimlari fakulteti",
+      "dean_name": "",
+      "deputy_dean_name": "",
+      "tutors": [
+        {
+          "last_name": "Alijonov",
+          "first_name": "Ismoiljon",
+          "phone": "+998903858494"
+        },
+        {
+          "last_name": "To‘lakov",
+          "first_name": "Shohruhbek",
+          "phone": "+998902177739"
+        },
+        {
+          "last_name": "Aslanov",
+          "first_name": "Faridbek",
+          "phone": "+998994303787"
+        }
+      ]
+    },
+    {
+      "name": "Qurilish muhandisligi va elektr energiya fakulteti",
+      "dean_name": "",
+      "deputy_dean_name": "",
+      "tutors": [
+        {
+          "last_name": "Qobulov",
+          "first_name": "Dostonbek",
+          "phone": "+998932542294"
+        },
+        {
+          "last_name": "Olimjonova",
+          "first_name": "Dono",
+          "phone": "+998971017500"
+        },
+        {
+          "last_name": "Mamatqulov",
+          "first_name": "Boburjon",
+          "phone": "+998934194224"
+        },
+        {
+          "last_name": "Xankeldiyeva",
+          "first_name": "Feruza",
+          "phone": "+998937897229"
+        },
+        {
+          "last_name": "Uzaqbayev",
+          "first_name": "Isroiljon",
+          "phone": "+998889885055"
+        },
+        {
+          "last_name": "Abduqasimova",
+          "first_name": "Shoiraxon",
+          "phone": "+998979856789"
+        }
+      ]
+    },
+    {
+      "name": "Iqtisodiyot va boshqaruv fakulteti",
+      "dean_name": "",
+      "deputy_dean_name": "",
+      "tutors": [
+        {
+          "last_name": "Musayeva",
+          "first_name": "Odinaxon",
+          "phone": "+998903881010"
+        },
+        {
+          "last_name": "Turgunov",
+          "first_name": "Qudratillo",
+          "phone": "+998936920140"
+        },
+        {
+          "last_name": "Qodirov",
+          "first_name": "Maqsudbek",
+          "phone": "+998905443399"
+        },
+        {
+          "last_name": "Mamasolieva",
+          "first_name": "Matlyubaxon",
+          "phone": "+998940517105"
+        },
+        {
+          "last_name": "Musayeva",
+          "first_name": "Xilolaxon",
+          "phone": "+998906255616"
+        },
+        {
+          "last_name": "Abdulazizov",
+          "first_name": "Ahrorbek",
+          "phone": "+998956631408"
+        },
+        {
+          "last_name": "Axmedova",
+          "first_name": "Ra’noxon",
+          "phone": "+998903836545"
+        }
       ]
     }
   ],
   "directions": [
-    {"name": "Kitobxonlik madaniyati", "icon": "📚", "description": "Kitobxonlik tanlovlari, “Zukko kitobxon” ligasi, kitob taqdimotlari, mutolaa kechalari."},
-    {"name": "“5 muhim tashabbus” doirasidagi faollik", "icon": "🎯", "description": "Tashabbuslar doirasidagi to‘garak va loyihalardagi ishtirok."},
-    {"name": "Ma’naviy-ma’rifiy tadbirlar", "icon": "🕊️", "description": "Ma’rifat darslari, davra suhbatlari, uchrashuvlar."},
-    {"name": "Volontyorlik faoliyati", "icon": "🤝", "description": "Xayriya aksiyalari, ko‘ngillilik loyihalari, hashar va jamoat ishlari."},
-    {"name": "Sport faoliyati", "icon": "🏅", "description": "Sport musobaqalari, spartakiadalar, sport to‘garaklari."},
-    {"name": "Ilmiy faoliyat", "icon": "🔬", "description": "Ilmiy konferensiyalar, maqolalar, olimpiadalar, startap tanlovlari."},
-    {"name": "Madaniyat va san’at", "icon": "🎭", "description": "Teatr, muzey, ko‘rik-tanlovlar, ijodiy kechalar."},
-    {"name": "Yoshlar tashkilotlaridagi faollik", "icon": "🌱", "description": "Yoshlar ittifoqi, talabalar kengashi va boshqa tashkilotlardagi faoliyat."}
+    {
+      "name": "Kitobxonlik madaniyati",
+      "icon": "📚",
+      "description": "Kitobxonlik tanlovlari, “Zukko kitobxon” ligasi, kitob taqdimotlari, mutolaa kechalari."
+    },
+    {
+      "name": "“5 muhim tashabbus” doirasidagi faollik",
+      "icon": "🎯",
+      "description": "Tashabbuslar doirasidagi to‘garak va loyihalardagi ishtirok."
+    },
+    {
+      "name": "Ma’naviy-ma’rifiy tadbirlar",
+      "icon": "🕊️",
+      "description": "Ma’rifat darslari, davra suhbatlari, uchrashuvlar."
+    },
+    {
+      "name": "Volontyorlik faoliyati",
+      "icon": "🤝",
+      "description": "Xayriya aksiyalari, ko‘ngillilik loyihalari, hashar va jamoat ishlari."
+    },
+    {
+      "name": "Sport faoliyati",
+      "icon": "🏅",
+      "description": "Sport musobaqalari, spartakiadalar, sport to‘garaklari."
+    },
+    {
+      "name": "Ilmiy faoliyat",
+      "icon": "🔬",
+      "description": "Ilmiy konferensiyalar, maqolalar, olimpiadalar, startap tanlovlari."
+    },
+    {
+      "name": "Madaniyat va san’at",
+      "icon": "🎭",
+      "description": "Teatr, muzey, ko‘rik-tanlovlar, ijodiy kechalar."
+    },
+    {
+      "name": "Yoshlar tashkilotlaridagi faollik",
+      "icon": "🌱",
+      "description": "Yoshlar ittifoqi, talabalar kengashi va boshqa tashkilotlardagi faoliyat."
+    }
   ]
 }
