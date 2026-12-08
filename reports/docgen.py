@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 from django.conf import settings
 from docx import Document
@@ -382,16 +383,33 @@ class PdfError(Exception):
     pass
 
 
+def find_soffice():
+    """LibreOffice buyrug'ini topadi (Linux/macOS: PATH; Windows: standart o'rnatish joylari)."""
+    for name in (settings.SOFFICE_BIN, "soffice", "libreoffice"):
+        found = shutil.which(name) if name else None
+        if found:
+            return found
+    candidates = [
+        r"C:\Program Files\LibreOffice\program\soffice.exe",
+        r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+        "/Applications/LibreOffice.app/Contents/MacOS/soffice",
+    ]
+    if settings.SOFFICE_BIN:
+        candidates.insert(0, settings.SOFFICE_BIN)
+    return next((c for c in candidates if os.path.isfile(c)), None)
+
+
 def docx_to_pdf(docx_bytes):
     """LibreOffice yordamida .docx -> .pdf (formatlash Word'dagidek saqlanadi)."""
-    soffice = shutil.which(settings.SOFFICE_BIN) or shutil.which("libreoffice")
+    soffice = find_soffice()
     if not soffice:
         raise PdfError("Serverda LibreOffice o‘rnatilmagan")
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "hujjat.docx")
         with open(src, "wb") as f:
             f.write(docx_bytes)
-        profile = "file://" + os.path.join(tmp, "lo-profile")  # parallel so'rovlar to'qnashmasligi uchun
+        # Har so'rovga alohida profil — parallel so'rovlar to'qnashmasligi uchun (Windows'da ham to'g'ri URI)
+        profile = Path(tmp, "lo-profile").as_uri()
         cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "pdf", "--outdir", tmp, src]
         try:
             subprocess.run(cmd, check=True, capture_output=True, timeout=120)
