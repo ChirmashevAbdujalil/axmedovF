@@ -65,18 +65,24 @@ def profile(request):
 
 
 @login_required
-@require_POST
 def change_password(request):
-    pwd_form = StyledPasswordChangeForm(request.user, request.POST)
-    if pwd_form.is_valid():
-        user = pwd_form.save()
-        update_session_auth_hash(request, user)
-        messages.success(request, "Parol muvaffaqiyatli o‘zgartirildi.")
-        return redirect("accounts:profile")
-    form = ProfileForm(instance=request.user)
-    messages.error(request, "Parolni o‘zgartirib bo‘lmadi. Xatolarni tekshiring.")
-    return render(
-        request,
-        "accounts/profile.html",
-        {"form": form, "pwd_form": pwd_form, "tutors_json": tutors_map(), "open_pwd": True},
-    )
+    user = request.user
+    pwd_form = StyledPasswordChangeForm(user, request.POST or None)
+    if request.method == "POST":
+        if pwd_form.is_valid():
+            user = pwd_form.save()
+            if user.must_change_password:
+                user.must_change_password = False
+                user.save(update_fields=["must_change_password"])
+            update_session_auth_hash(request, user)
+            messages.success(request, "Parol muvaffaqiyatli o‘zgartirildi.")
+            return redirect("accounts:profile" if user.is_student else "core:dashboard")
+        messages.error(request, "Parolni o‘zgartirib bo‘lmadi. Xatolarni tekshiring.")
+        if user.is_student and not user.must_change_password:
+            form = ProfileForm(instance=user)
+            return render(
+                request,
+                "accounts/profile.html",
+                {"form": form, "pwd_form": pwd_form, "tutors_json": tutors_map(), "open_pwd": True},
+            )
+    return render(request, "accounts/password.html", {"pwd_form": pwd_form, "forced": user.must_change_password})

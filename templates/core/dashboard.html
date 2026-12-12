@@ -4,6 +4,16 @@
 {% block page_title %}Salom, {{ user.first_name|default:user.username }}! 👋{% endblock %}
 {% block content %}
 <div class="stack">
+  {% if review %}
+  <div class="card review-summary">
+    <div><h3 style="margin:0">🧑‍🏫 Tyutor tekshiruvi natijalari</h3><div class="muted small">{{ year.name }} o‘quv yili bo‘yicha sahifalaringiz</div></div>
+    <div class="spacer"></div>
+    <span class="st st-ok">✅ Tasdiqlangan: {{ review.approved|default:0 }}</span>
+    <span class="st st-wait">⏳ Tekshiruvda: {{ review.pending|default:0 }}</span>
+    <span class="st st-no">❌ Rad etilgan: {{ review.rejected|default:0 }}</span>
+    <a href="{% url 'reports:index' %}" class="btn btn-light btn-sm">Ko‘rish →</a>
+  </div>
+  {% endif %}
   <div class="hero-card">
     <h2>Grant tanloviga tayyorgarlik</h2>
     <p>Ijtimoiy faolligingiz bo‘yicha hujjatlarni yo‘nalishlar kesimida yig‘ib boring. Har bir yangi tadbir umumiy hujjatga yangi sahifa bo‘lib qo‘shiladi.</p>

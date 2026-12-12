@@ -203,7 +203,7 @@ class PlatformTests(TestCase):
         self.assertEqual(r.status_code, 200)
         doc = Document(io.BytesIO(r.content))
         xml = doc.element.xml
-        self.assertEqual(xml.count('w:type="page"'), 2)  # 3 sahifa = 2 ta sahifa uzilishi
+        self.assertEqual(len(doc.sections), 3)  # har bir tadbir — yangi sahifadan boshlanadigan alohida bo'lim
         self.assertEqual(doc.tables[0].rows[0].cells[1].text, "Kitobxonlik madaniyati")
         texts = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
         for sig in ("S.Ahmadjonov", "G.Yusupova", "A.Norboyev", "B.Yusupov"):

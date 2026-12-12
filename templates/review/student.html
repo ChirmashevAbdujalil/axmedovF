@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ student.full_name }} — tekshiruv{% endblock %}
+{% block head %}{% include "reports/_fonts.html" %}{% endblock %}
+{% block body_class %}viewer-body{% endblock %}
+{% block body %}
+<header class="viewer-bar">
+  <a href="{% url 'review:home' %}?year={{ year.pk }}" class="btn btn-ghost btn-sm vb-light">←<span class="hide-sm"> Talabalar</span></a>
+  <div class="vb-title">
+    <b>{{ student.full_name }}</b>
+    <span>{{ student.faculty.name|default:"" }}{% if student.group %} · {{ student.group }}{% endif %} · {{ student.get_course_display }} · {{ year.name }}</span>
+  </div>
+  <div class="spacer"></div>
+  {% if pages %}
+  <div class="vb-group" aria-label="Sahifalar">
+    <button type="button" class="vb-btn" data-nav="-1" aria-label="Oldingi sahifa">‹</button>
+    <span class="vb-count"><span id="cur-page">1</span> / {{ pages|length }}</span>
+    <button type="button" class="vb-btn" data-nav="1" aria-label="Keyingi sahifa">›</button>
+  </div>
+  <div class="vb-group hide-sm" aria-label="Masshtab">
+    <button type="button" class="vb-btn" data-zoom="-0.1" aria-label="Kichraytirish">−</button>
+    <button type="button" class="vb-btn vb-zoom" data-zoom="fit" title="Ekranga moslash"><span id="zoom-val">100%</span></button>
+    <button type="button" class="vb-btn" data-zoom="0.1" aria-label="Kattalashtirish">+</button>
+  </div>
+  {% endif %}
+  {% if total %}
+  <a href="{% url 'review:download' student.pk 'docx' %}?year={{ year.pk }}" class="btn btn-word btn-sm" data-loading="…" title="Word">📄<span class="hide-sm"> Word</span></a>
+  <a href="{% url 'review:download' student.pk 'pdf' %}?year={{ year.pk }}" class="btn btn-pdf btn-sm" data-loading="…" title="PDF">📕<span class="hide-sm"> PDF</span></a>
+  {% endif %}
+</header>
+
+<div class="review-top">
+  {% include "review/_period.html" %}
+  <div class="review-filter">
+    <a href="?year={{ year.pk }}" class="{% if not holat %}on{% endif %}">Hammasi <b>{{ total }}</b></a>
+    <a href="?year={{ year.pk }}&holat=pending" class="{% if holat == 'pending' %}on{% endif %}">⏳ Tekshirilmagan <b>{{ counts.pending }}</b></a>
+    <a href="?year={{ year.pk }}&holat=approved" class="{% if holat == 'approved' %}on{% endif %}">✅ Tasdiqlangan <b>{{ counts.approved }}</b></a>
+    <a href="?year={{ year.pk }}&holat=rejected" class="{% if holat == 'rejected' %}on{% endif %}">❌ Rad etilgan <b>{{ counts.rejected }}</b></a>
+    <div class="spacer"></div>
+    {% if can_review and year.review_open and counts.pending %}
+    <form method="post" action="{% url 'review:approve_all' student.pk %}" data-confirm="Tekshirilmagan {{ counts.pending }} ta sahifaning barchasi tasdiqlansinmi? Har biriga tekshirish kodi beriladi.">
+      {% csrf_token %}<input type="hidden" name="year" value="{{ year.pk }}">
+      <button class="btn btn-success btn-sm">✅ Tekshirilmaganlarning barchasini tasdiqlash ({{ counts.pending }})</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<main class="viewer review-viewer" id="viewer">
+  {% for p in pages %}
+  {% with e=p.entry %}
+  <section class="review-item" id="r{{ e.pk }}">
+    <aside class="decision card status-{{ e.status }}">
+      <div class="dec-head">
+        <span class="muted small">{{ forloop.counter }}-sahifa · {{ e.direction.icon }} {{ e.direction.name }}</span>
+        {% if e.status == "approved" %}<span class="st st-ok">✅ Tasdiqlangan</span>
+        {% elif e.status == "rejected" %}<span class="st st-no">❌ Rad etilgan</span>
+        {% else %}<span class="st st-wait">⏳ Tekshirilmagan</span>{% endif %}
+      </div>
+      <h4>{{ e.title }}</h4>
+      {% if e.status == "approved" %}
+        <div class="dec-code">Kod: <b>{{ e.verify_code }}</b> <a href="{% url 'review:verify_code' e.verify_code %}" target="_blank" rel="noopener" class="small">tekshirish ↗</a></div>
+      {% endif %}
+      {% if e.reviewed_at %}<div class="muted tiny">{{ e.get_status_display }}: {{ e.reviewed_by.get_full_name|default:e.reviewed_by.username }}, {{ e.reviewed_at|date:"d.m.Y H:i" }}</div>{% endif %}
+      {% if e.review_comment %}<div class="dec-comment"><span class="muted tiny">{% if e.status == "pending" %}Oldingi izoh (talaba tuzatib qayta yubordi):{% else %}Izoh:{% endif %}</span><br>{{ e.review_comment|linebreaksbr }}</div>{% endif %}
+      {% if not p.fits %}<div class="muted tiny">⚠️ Bu sahifa 1 betga sig‘masligi mumkin.</div>{% endif %}
+      {% if can_review %}
+        {% if year.review_open %}
+        <form method="post" action="{% url 'review:decide' e.pk %}" class="dec-form">
+          {% csrf_token %}
+          <textarea name="comment" class="input" rows="2" maxlength="1000" placeholder="Izoh (rad etishda majburiy): masalan, “2-rasm tadbirga tegishli emas”"></textarea>
+          <div class="dec-btns">
+            <button name="action" value="approve" class="btn btn-success btn-sm">✅ Tasdiqlash</button>
+            <button name="action" value="reject" class="btn btn-danger btn-sm" data-need-comment>❌ Rad etish</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="muted tiny">🔒 Tasdiqlash tugmalari muddat ochiq bo‘lganda ishlaydi.</div>
+        {% endif %}
+      {% endif %}
+    </aside>
+    <div class="sheet-col">
+      <div class="sheet-wrap">
+        {% include "reports/_sheet.html" with n=forloop.counter %}
+      </div>
+    </div>
+  </section>
+  {% endwith %}
+  {% empty %}
+  <div class="card empty" style="max-width:520px;margin:3rem auto"><div class="big">📭</div><h3>{% if holat %}Bu holatdagi sahifa yo‘q{% else %}Talaba hali hujjat qo‘shmagan{% endif %}</h3><p class="muted">{{ year.name }} o‘quv yili bo‘yicha.</p></div>
+  {% endfor %}
+</main>
+{% endblock %}

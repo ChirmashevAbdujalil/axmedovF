@@ -1,0 +1,13 @@
+{% if year %}
+{% with st=year.review_state %}
+{% if st == "not_set" %}
+<div class="alert info"><span>🗓</span><div><b>Tasdiqlash muddati hali belgilanmagan.</b> Administrator boshlanish sanasini belgilagach, shu yerda tasdiqlash va rad etish tugmalari faollashadi. Talabalarga hozircha hech narsa ko‘rinmaydi.</div></div>
+{% elif st == "scheduled" %}
+<div class="alert warning"><span>⏳</span><div><b>Tasdiqlash {{ year.review_starts_at|date:"d.m.Y H:i" }} da boshlanadi</b> (<span data-countdown="{{ year.review_starts_at|date:'c' }}">{{ year.review_starts_at|timeuntil }}</span> qoldi). Hozircha sahifalarni faqat ko‘rishingiz mumkin. Talabalarga tasdiqlash haqida hech narsa ko‘rinmaydi.</div></div>
+{% elif st == "open" %}
+<div class="alert success"><span>✅</span><div><b>Tasdiqlash davom etmoqda</b>{% if year.review_ends_at %} — {{ year.review_ends_at|date:"d.m.Y H:i" }} gacha{% endif %}. Har bir qaroringiz talabaga Telegram orqali yuboriladi.</div></div>
+{% else %}
+<div class="alert danger"><span>🔒</span><div><b>Tasdiqlash muddati tugagan</b> ({{ year.review_ends_at|date:"d.m.Y H:i" }}). Qarorlarni endi o‘zgartirib bo‘lmaydi.</div></div>
+{% endif %}
+{% endwith %}
+{% endif %}

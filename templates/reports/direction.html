@@ -33,6 +33,14 @@
         <form method="post" action="{% url 'reports:duplicate' e.pk %}">{% csrf_token %}<button class="btn btn-light btn-sm" title="Shu sahifadan nusxa olish">⧉ Nusxa</button></form>
         <form method="post" action="{% url 'reports:delete' e.pk %}" data-confirm="Bu hujjat (sahifa) o‘chirilsinmi? Bu amalni qaytarib bo‘lmaydi.">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish">🗑</button></form>
       </div>
+      {% if year.review_visible %}
+      <div class="review-status rs-{{ e.status }}">
+        {% if e.status == "approved" %}<span class="st st-ok">✅ Tasdiqlangan</span> <span class="small">Tekshirish kodi: <b class="mono">{{ e.verify_code }}</b></span>
+        {% elif e.status == "rejected" %}<span class="st st-no">❌ Rad etilgan</span> <span class="small">Tuzatib saqlang — sahifa qayta tekshiruvga yuboriladi.</span>
+        {% else %}<span class="st st-wait">⏳ Tyutor tekshiruvida</span>{% if e.review_comment %} <span class="small muted">qayta yuborilgan</span>{% endif %}{% endif %}
+        {% if e.review_comment and e.status != "pending" %}<div class="rs-comment"><b>Tyutor izohi:</b> {{ e.review_comment|linebreaksbr }}</div>{% endif %}
+      </div>
+      {% endif %}
       <div class="meta">
         {% if e.event_date %}<span>📅 {{ e.event_date|date:"d.m.Y" }}</span>{% endif %}
         <span>📝 {{ e.word_count }} so‘z</span>

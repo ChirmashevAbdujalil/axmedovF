@@ -52,6 +52,32 @@ Talaba tadbirlari haqidagi ma'lumotni shaklga kiritadi. Platforma ularni namunav
 | **Talabalar** | Qidiruv, filtrlar va **CSV (Excel) eksport** |
 | **Hujjatlar** | Barcha hujjatlar. Tanlanganlarini bitta Word faylga yuklab olish mumkin |
 
+### 👥 Rollar: dekan va tyutor
+
+| Rol | Nima qila oladi |
+|---|---|
+| **Talaba** | Hujjat tayyorlaydi; tasdiqlash boshlangach — sahifalari holati, tyutor izohi va tekshirish kodini ko‘radi |
+| **Tyutor** | O‘z talabalarining barcha sahifalarini ko‘radi, Word/PDF yuklaydi; tasdiqlash muddatida **tasdiqlaydi yoki izoh bilan rad etadi** |
+| **Dekan** | O‘z fakultetining barcha talabalari, sahifalari, holatlari va statistikasini ko‘radi (tasdiqlamaydi) |
+| **Admin** | Hamma narsa + tasdiqlash muddatini belgilash |
+
+**Login-parol berish.** Admin panel → *Fakultetlar* (dekanlar uchun) yoki *Tyutorlar* → kerakli qatorlarni belgilang → amal: **“🔑 … login-parol yaratish (Excel)”**. Excel faylga login va vaqtinchalik parollar yoziladi — har kimga o‘zinikini bering. Birinchi kirishda har kim o‘z parolini o‘rnatadi. Parolni unutganlar uchun — “PAROLINI YANGILASH” amali. Terminal orqali hammasiga birdan:
+
+```bash
+python manage.py create_staff_accounts --url https://SAYTINGIZ/accounts/login/
+```
+
+### ✅ Tyutor tasdiqlashi va tekshirish kodi
+
+1. **Muddatni faqat admin belgilaydi:** Admin panel → *O‘quv yillari* → “Tasdiqlash boshlanadi” (ixtiyoriy: “tugaydi”).
+2. **Muddatgacha** talabalarga tasdiqlash haqida hech narsa ko‘rinmaydi, hujjatda ham belgi chiqmaydi; tyutor sahifalarni faqat ko‘ra oladi.
+3. **Muddat kelgach** tyutor “Talabalarim” bo‘limida har bir sahifani ✅ tasdiqlaydi yoki ❌ izoh bilan rad etadi (yoki hammasini birdan tasdiqlaydi). Talabaga Telegram bot orqali xabar boradi.
+4. Talaba umumiy hujjatni istalgan payt yuklaydi: **tasdiqlangan** sahifa pastida — 6 belgili tekshirish kodi (masalan `K7P2QX`, harf va raqam aralash) va QR kod; **tasdiqlanmagan** sahifa pastida — “TASDIQLANMAGAN”.
+5. Talaba tasdiqlangan sahifani o‘zgartirsa — tasdiq va kod bekor bo‘ladi, sahifa qayta tekshiruvga tushadi. Rad etilgan sahifani tuzatsa ham qayta tekshiruvga yuboriladi.
+6. **Ochiq tekshirish sahifasi** `/tekshirish/` — login talab qilinmaydi. Kod kiritilsa yoki QR skanerlansa, talaba, fakultet, yo‘nalish, tadbir, tasdiqlagan tyutor va sana ko‘rsatilgan **ma’lumotnoma** chiqadi (chop etish mumkin). Taxmin qilib kod topishning oldini olish uchun bitta IP’dan 10 daqiqada 30 tadan ortiq urinishga ruxsat yo‘q.
+
+> Hujjatdagi tekshirish manzili `SITE_URL` sozlamasidan olinadi — serverda `.env` faylida `SITE_URL=https://saytingiz.uz` to‘g‘ri yozilganiga ishonch hosil qiling.
+
 ### 📊 Dekanat statistikasi (`/statistika/`)
 
 Bu bo'limni administratorlar (`is_staff`) va dekanat xodimlari ko'radi. Dekanat xodimini belgilash uchun admin panelda talabaga **"Statistikani ko'radigan fakulteti"** maydoni tanlanadi. Bunday xodim faqat o'z fakultetining statistikasini ko'radi.
@@ -248,6 +274,7 @@ accounts/    — foydalanuvchi, fakultet, tyutor, ro'yxatdan o'tish, profil
 tg/          — Telegram kanallar, bot, obunani tekshirish
 reports/     — o'quv yili, yo'nalish, hujjatlar, Word/PDF generator (docgen.py)
 stats/       — dekanat statistikasi va Excel eksport
+review/      — tyutor tekshiruvi, dekan paneli, ochiq tekshirish sahifasi (/tekshirish/)
 core/        — bosh sahifa, kabinet, PWA (manifest, sw.js), load_initial buyrug'i
 templates/   — HTML shablonlar
 static/      — CSS va JS

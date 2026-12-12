@@ -17,8 +17,10 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
     BaseDocTemplate,
+    Flowable,
     Frame,
     Image,
     KeepTogether,
@@ -166,6 +168,70 @@ def _entry_flowables(entry, st):
     return out
 
 
+class _EntryMarker(Flowable):
+    """Ko'rinmas belgi: sahifa oxirida qaysi tadbirning pastki belgisini chizishni bildiradi."""
+
+    def __init__(self, entry, holder):
+        super().__init__()
+        self.entry, self.holder = entry, holder
+
+    def wrap(self, *args):
+        return 0, 0
+
+    def draw(self):
+        self.holder["entry"] = self.entry
+
+
+def _font(bold=False):
+    if FONT == "Serif":
+        return "Serif-Bold" if bold else "Serif"
+    return "Times-Bold" if bold else "Times-Roman"
+
+
+def _draw_footer(canv, entry):
+    from .marks import entry_mark, qr_png
+
+    mark = entry_mark(entry) if entry is not None else None
+    if mark is None:
+        return
+    left, right = 3 * cm, A4[0] - 1.5 * cm
+    canv.saveState()
+    if not mark.approved:
+        text = "TASDIQLANMAGAN"
+        canv.setFillColor(colors.HexColor("#C00000"))
+        canv.setFont(_font(True), 11)
+        w1 = canv.stringWidth(text, _font(True), 11)
+        sub = "  ·  bu sahifa tyutor tomonidan tasdiqlanmagan"
+        w2 = canv.stringWidth(sub, _font(), 8)
+        x = left + ((right - left) - (w1 + w2)) / 2
+        canv.drawString(x, 1.0 * cm, text)
+        canv.setFillColor(colors.HexColor("#7F7F7F"))
+        canv.setFont(_font(), 8)
+        canv.drawString(x + w1, 1.0 * cm, sub)
+    else:
+        canv.setStrokeColor(colors.HexColor("#A6A6A6"))
+        canv.setLineWidth(0.5)
+        canv.line(left, 1.85 * cm, right, 1.85 * cm)
+        canv.setFont(_font(True), 9)
+        canv.setFillColor(colors.HexColor("#2E7D32"))
+        canv.drawString(left, 1.42 * cm, "TASDIQLANGAN")
+        x = left + canv.stringWidth("TASDIQLANGAN", _font(True), 9)
+        canv.setFillColor(colors.black)
+        canv.setFont(_font(), 9)
+        canv.drawString(x, 1.42 * cm, "   ·   Tekshirish kodi: ")
+        x += canv.stringWidth("   ·   Tekshirish kodi: ", _font(), 9)
+        canv.setFont(_font(True), 11)
+        canv.drawString(x, 1.42 * cm, mark.code)
+        canv.setFont(_font(), 8)
+        canv.setFillColor(colors.HexColor("#595959"))
+        canv.drawString(left, 1.02 * cm, f"Tasdiqladi: tyutor {mark.reviewer}" + (f", {mark.date}" if mark.date else ""))
+        canv.drawString(left, 0.66 * cm, f"Haqiqiyligini tekshirish: {mark.base} — kodni kiriting yoki QR kodni skanerlang")
+        png = qr_png(mark.url)
+        if png:
+            canv.drawImage(ImageReader(io.BytesIO(png)), right - 1.3 * cm, 0.5 * cm, 1.3 * cm, 1.3 * cm)
+    canv.restoreState()
+
+
 def build_pdf_direct(entries, title="Ijtimoiy faollik hisoboti"):
     st = _Styles()
     buf = io.BytesIO()
@@ -176,12 +242,15 @@ def build_pdf_direct(entries, title="Ijtimoiy faollik hisoboti"):
     # Ichki chekinishsiz ramka — Word'dagi hoshiyalar bilan aynan bir xil matn kengligi
     frame = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height,
                   leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
-    doc.addPageTemplates([PageTemplate(id="a4", frames=[frame])])
+    holder = {"entry": None}
+    doc.addPageTemplates([PageTemplate(id="a4", frames=[frame],
+                                       onPageEnd=lambda canv, d: _draw_footer(canv, holder["entry"]))])
     story = []
     entries = list(entries)
     for i, e in enumerate(entries):
         if i:
             story.append(PageBreak())
+        story.append(_EntryMarker(e, holder))
         story.extend(_entry_flowables(e, st))
     if not story:
         story.append(_p("Hali hujjat qo‘shilmagan.", st.empty))

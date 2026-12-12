@@ -8,24 +8,33 @@
       <span>{{ SITE_NAME }}<small>Ijtimoiy faollik indeksi</small></span>
     </a>
     <nav class="nav">
+      {% if user.is_student %}
       <a href="{% url 'core:dashboard' %}" class="{% if url == 'core:dashboard' %}active{% endif %}"><span class="ico">🏠</span> Bosh sahifa</a>
       <a href="{% url 'reports:index' %}" class="{% if url == 'reports:index' or url == 'reports:direction' %}active{% endif %}"><span class="ico">📂</span> Hujjatlarni shakllantirish</a>
       <a href="{% url 'reports:create' %}" class="{% if url == 'reports:create' %}active{% endif %}"><span class="ico">➕</span> Hujjat qo‘shish</a>
       <div class="nav-label">Akkaunt</div>
       <a href="{% url 'accounts:profile' %}" class="{% if url == 'accounts:profile' %}active{% endif %}"><span class="ico">👤</span> Profil</a>
       <a href="{% url 'tg:gate' %}" class="{% if url == 'tg:gate' %}active{% endif %}"><span class="ico">✈️</span> Telegram obuna</a>
+      {% else %}
+      <div class="nav-label">{% if user.is_tutor %}Tyutor{% elif user.is_dean %}Dekanat{% else %}Boshqaruv{% endif %}</div>
+      {% if user.is_reviewer_area %}
+      <a href="{% url 'review:home' %}" class="{% if url == 'review:home' %}active{% endif %}"><span class="ico">{% if user.is_dean %}🏛{% else %}✅{% endif %}</span> {% if user.is_tutor %}Talabalarim (tekshiruv){% elif user.is_dean %}Fakultet talabalari{% else %}Talabalar tekshiruvi{% endif %}</a>
+      {% endif %}
       {% if user.is_staff or user.managed_faculty_id %}
-      <div class="nav-label">Boshqaruv</div>
       <a href="{% url 'stats:index' %}" class="{% if url == 'stats:index' %}active{% endif %}"><span class="ico">📊</span> Statistika</a>
       {% endif %}
       {% if user.is_staff %}
       <a href="{% url 'tg:setup' %}" class="{% if url == 'tg:setup' %}active{% endif %}"><span class="ico">🤖</span> Bot holati</a>
       <a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>
       {% endif %}
+      <a href="{% url 'review:verify' %}" target="_blank"><span class="ico">🔎</span> Hujjatni tekshirish</a>
+      <div class="nav-label">Akkaunt</div>
+      <a href="{% url 'accounts:change_password' %}" class="{% if url == 'accounts:change_password' %}active{% endif %}"><span class="ico">🔒</span> Parolni o‘zgartirish</a>
+      {% endif %}
     </nav>
     <div class="sidebar-foot">
       <button type="button" class="install-btn" data-install hidden>📲 Telefonga o‘rnatish<small>Ilova kabi ikonka bilan</small></button>
-      <a href="{% url 'accounts:profile' %}" class="user-chip">
+      <a href="{% if user.is_student %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:change_password' %}{% endif %}" class="user-chip">
         {% include "partials/avatar.html" with u=user %}
         <span><span class="name">{{ user.first_name|default:user.username }} {{ user.last_name }}</span><br><span class="sub">@{{ user.username }}</span></span>
       </a>

@@ -2,12 +2,7 @@
 {% load static %}
 {% block title %}Ko‘rish — {% if direction %}{{ direction.name }}{% else %}Barcha yo‘nalishlar{% endif %}{% endblock %}
 {% block head %}
-<style>
-  @font-face { font-family: "DocSerif"; src: url("{% static 'reports/fonts/LiberationSerif-Regular.ttf' %}"); font-weight: 400; font-style: normal; }
-  @font-face { font-family: "DocSerif"; src: url("{% static 'reports/fonts/LiberationSerif-Bold.ttf' %}"); font-weight: 700; font-style: normal; }
-  @font-face { font-family: "DocSerif"; src: url("{% static 'reports/fonts/LiberationSerif-Italic.ttf' %}"); font-weight: 400; font-style: italic; }
-  @font-face { font-family: "DocSerif"; src: url("{% static 'reports/fonts/LiberationSerif-BoldItalic.ttf' %}"); font-weight: 700; font-style: italic; }
-</style>
+{% include "reports/_fonts.html" %}
 {% endblock %}
 {% block body_class %}viewer-body{% endblock %}
 {% block body %}
@@ -44,30 +39,7 @@
       {% if not p.fits %}<span class="badge warning" title="Matn uzun va rasmlar ko‘p — Word'da 2 sahifaga o‘tishi mumkin">⚠️ 1 sahifaga sig‘masligi mumkin</span>{% endif %}
       <a href="{% url 'reports:edit' e.pk %}">✏️ Tahrirlash</a>
     </div>
-    <article class="sheet" id="p{{ forloop.counter }}" aria-label="{{ forloop.counter }}-sahifa">
-      <div class="d-head"><span>Ijtimoiy faollik indeksini baholash mezoni</span><span>{{ e.direction.name }}</span></div>
-      <h2 class="d-title">{{ e.title }}</h2>
-      <div class="d-title d-info">MA’LUMOT</div>
-      {% for para in p.paragraphs %}<p class="d-body">{{ para }}</p>{% endfor %}
-      <table class="d-table">
-        <thead><tr><th>Tadbir nomi</th><th>Tadbir o‘tkazilgan joy</th><th>Tadbirni tashkil etishdagi o‘rni</th></tr></thead>
-        <tbody><tr><td>{{ e.event_name }}</td><td>{{ e.event_place }}</td><td>{{ e.role }}</td></tr></tbody>
-      </table>
-      <div class="d-link">Link: {% if e.link %}<a href="{{ e.link }}" target="_blank" rel="noopener">{{ e.link }}</a>{% endif %}</div>
-      {% if p.rows %}
-      <div class="d-images">
-        {% for row in p.rows %}
-        <div class="d-img-row">{% for im in row %}<img src="{{ im.image.url }}" alt="" loading="lazy" style="width:{{ p.img_w }}cm;height:{{ p.img_h }}cm">{% endfor %}</div>
-        {% endfor %}
-      </div>
-      {% endif %}
-      <table class="d-sign">
-        <tr><td>Fakultet dekani:</td><td>{{ u.dean_signature }}</td></tr>
-        <tr><td>Fakultet yoshlar bilan ishlash bo‘yicha dekan o‘rinbosari:</td><td>{{ u.deputy_signature }}</td></tr>
-        <tr><td>Tyutor:</td><td>{{ u.tutor_signature }}</td></tr>
-        <tr><td>Talaba:</td><td>{{ u.student_signature }}</td></tr>
-      </table>
-    </article>
+    {% include "reports/_sheet.html" with n=forloop.counter %}
   </div>
   {% endwith %}
   {% empty %}

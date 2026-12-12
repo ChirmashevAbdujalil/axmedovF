@@ -47,6 +47,10 @@ class Tutor(models.Model):
     middle_name = models.CharField("Otasining ismi", max_length=80, blank=True)
     phone = models.CharField("Telefon raqam", max_length=13, blank=True)
     is_active = models.BooleanField("Faol", default=True)
+    user = models.OneToOneField(
+        "accounts.User", verbose_name="Platformadagi hisobi (login)", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="tutor_profile",
+    )
 
     class Meta:
         ordering = ["last_name", "first_name"]
@@ -80,6 +84,11 @@ def avatar_path(instance, filename):
 
 
 class User(AbstractUser):
+    class Role(models.TextChoices):
+        STUDENT = "student", "Talaba"
+        TUTOR = "tutor", "Tyutor"
+        DEAN = "dean", "Dekan (dekanat)"
+
     class Course(models.TextChoices):
         C1 = "1", "1-bosqich"
         C2 = "2", "2-bosqich"
@@ -110,9 +119,34 @@ class User(AbstractUser):
                   "Bo‘sh bo‘lsa — admin (is_staff) barcha fakultetlarni ko‘radi.",
     )
 
+    role = models.CharField("Rol", max_length=10, choices=Role.choices, default=Role.STUDENT, db_index=True)
+    must_change_password = models.BooleanField(
+        "Birinchi kirishda parolni almashtirsin", default=False,
+        help_text="Admin bergan parol bilan kirgach, foydalanuvchi o‘z parolini o‘rnatishi shart.",
+    )
+
     class Meta:
-        verbose_name = "Talaba"
-        verbose_name_plural = "Talabalar"
+        verbose_name = "Foydalanuvchi"
+        verbose_name_plural = "Foydalanuvchilar"
+
+    @property
+    def is_student(self):
+        return (self.role == self.Role.STUDENT and not self.is_staff and not self.is_superuser
+                and not self.managed_faculty_id)
+
+    @property
+    def is_tutor(self):
+        return self.role == self.Role.TUTOR and hasattr(self, "tutor_profile")
+
+    @property
+    def is_dean(self):
+        # managed_faculty belgilangan har qanday (tyutor bo'lmagan) hisob — dekanat
+        return bool(self.managed_faculty_id) and self.role != self.Role.TUTOR
+
+    @property
+    def is_reviewer_area(self):
+        """Tekshiruv paneliga kira oladimi (tyutor, dekan yoki admin)."""
+        return self.is_tutor or self.is_dean or self.is_staff or self.is_superuser
 
     @property
     def full_name(self):

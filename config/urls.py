@@ -14,6 +14,7 @@ urlpatterns = [
     path("telegram/", include("tg.urls")),
     path("hujjatlar/", include("reports.urls")),
     path("statistika/", include("stats.urls")),
+    path("", include("review.urls")),
 ]
 
 if settings.DEBUG:

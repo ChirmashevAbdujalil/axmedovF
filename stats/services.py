@@ -102,7 +102,8 @@ class Stats:
 
 def build_stats(scope: Scope) -> Stats:
     st = Stats(scope=scope)
-    students_qs = User.objects.filter(is_staff=False, is_superuser=False, is_active=True)
+    students_qs = User.objects.filter(role=User.Role.STUDENT, is_staff=False, is_superuser=False, is_active=True,
+                                      managed_faculty__isnull=True)
     if scope.faculty:
         students_qs = students_qs.filter(faculty=scope.faculty)
     if scope.course:
@@ -113,11 +114,12 @@ def build_stats(scope: Scope) -> Stats:
         students_qs.annotate(
             n=Count("entries", filter=year_q),
             dirs=Count("entries__direction", filter=year_q, distinct=True),
+            approved=Count("entries", filter=year_q & Q(entries__status=Entry.Status.APPROVED)),
         )
         .values(
             "id", "username", "first_name", "last_name", "phone", "course", "group",
             "faculty_id", "faculty__name", "tutor_id", "tutor__last_name", "tutor__first_name",
-            "telegram__is_subscribed", "n", "dirs",
+            "telegram__is_subscribed", "n", "dirs", "approved",
         )
         .order_by("-n", "last_name", "first_name")
     )
@@ -133,6 +135,7 @@ def build_stats(scope: Scope) -> Stats:
     active = sum(1 for r in rows if r["n"])
     pages = sum(r["n"] for r in rows)
     verified = sum(1 for r in rows if r["telegram__is_subscribed"])
+    approved = sum(r["approved"] for r in rows)
     st.kpi = {
         "students": total,
         "verified": verified,
@@ -142,28 +145,34 @@ def build_stats(scope: Scope) -> Stats:
         "pages": pages,
         "avg": round(pages / active, 1) if active else 0,
         "inactive": total - active,
+        "approved": approved,
+        "approved_pct": pct(approved, pages),
+        "review_state": scope.year.review_state if scope.year else "not_set",
     }
 
     # --- Fakultetlar ---
     fac_map = {}
     for f in scope.faculties if not scope.faculty else [scope.faculty]:
-        fac_map[f.pk] = {"id": f.pk, "name": f.name, "short": short_faculty(f.name), "students": 0, "active": 0, "pages": 0}
+        fac_map[f.pk] = {"id": f.pk, "name": f.name, "short": short_faculty(f.name), "students": 0, "active": 0, "pages": 0, "approved": 0}
     for r in rows:
         key = r["faculty_id"]
         if key not in fac_map:
             fac_map[key] = {
                 "id": key, "name": r["faculty__name"] or "Fakultet ko‘rsatilmagan",
                 "short": short_faculty(r["faculty__name"]) or "Ko‘rsatilmagan", "students": 0, "active": 0, "pages": 0,
+                "approved": 0,
             }
         fac_map[key]["students"] += 1
         fac_map[key]["active"] += 1 if r["n"] else 0
         fac_map[key]["pages"] += r["n"]
+        fac_map[key]["approved"] += r["approved"]
     facs = sorted(fac_map.values(), key=lambda x: (-x["pages"], -x["active"], x["name"]))
     max_pages = max([f["pages"] for f in facs] or [0])
     for f in facs:
         f["active_pct"] = pct(f["active"], f["students"])
         f["bar"] = pct(f["pages"], max_pages)
         f["avg"] = round(f["pages"] / f["active"], 1) if f["active"] else 0
+        f["approved_pct"] = pct(f["approved"], f["pages"])
     st.faculties = facs
 
     # --- Yo'nalishlar ---
@@ -212,19 +221,21 @@ def build_stats(scope: Scope) -> Stats:
         tutors_qs = tutors_qs.filter(faculty=scope.faculty)
     for t in tutors_qs.filter(is_active=True):
         tut[t.pk] = {"name": f"{t.last_name} {t.first_name}".strip(), "faculty": short_faculty(t.faculty.name),
-                     "students": 0, "active": 0, "pages": 0}
+                     "students": 0, "active": 0, "pages": 0, "approved": 0}
     for r in rows:
         if not r["tutor_id"]:
             continue
         if r["tutor_id"] not in tut:
             t = Tutor.objects.select_related("faculty").filter(pk=r["tutor_id"]).first()
             tut[r["tutor_id"]] = {"name": r["tutor"], "faculty": short_faculty(t.faculty.name) if t else "",
-                                  "students": 0, "active": 0, "pages": 0}
+                                  "students": 0, "active": 0, "pages": 0, "approved": 0}
         x = tut[r["tutor_id"]]
         x["students"] += 1
         x["active"] += 1 if r["n"] else 0
         x["pages"] += r["n"]
+        x["approved"] += r["approved"]
     for x in tut.values():
         x["active_pct"] = pct(x["active"], x["students"])
+        x["approved_pct"] = pct(x["approved"], x["pages"])
     st.tutors = sorted(tut.values(), key=lambda x: (-x["pages"], -x["active_pct"], x["name"]))
     return st

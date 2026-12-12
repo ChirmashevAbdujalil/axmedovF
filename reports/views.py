@@ -16,10 +16,11 @@ from django.views.decorators.http import require_POST
 
 from tg.decorators import subscription_required
 
-from .docgen import PdfError, _image_layout, _image_size_cm, build_docx, fits_one_page
+from .docgen import PdfError, build_docx, fits_one_page
 from .pdfgen import build_pdf
 from .forms import EntryForm, process_upload
 from .models import AcademicYear, Direction, Entry, EntryImage
+from .pages import build_pages
 
 MAX_IMAGES = settings.REPORT_MAX_IMAGES
 
@@ -152,16 +153,23 @@ def entry_edit(request, pk):
         valid = form.is_valid()
         files = _validate_images(form, files, existing=keep.count())
         if valid and not form.errors:
+            changed = form.has_changed() or bool(remove_ids) or bool(files)
+            was_reviewed = entry.status != Entry.Status.PENDING
             with transaction.atomic():
                 entry = form.save(commit=False)
                 if (entry.year_id, entry.direction_id) != old_group:
                     entry.move_to_end()  # boshqa yo'nalishga o'tsa — o'sha hujjat oxiriga
+                if changed and was_reviewed:
+                    entry.reset_review()  # o'zgargan sahifa — qayta tekshiruvga
                 entry.save()
                 for img in entry.images.filter(pk__in=remove_ids):
                     img.delete()
                 last = keep.order_by("-order").first()
                 _save_images(entry, files, (last.order + 1) if last else 0)
-            messages.success(request, "Hujjat yangilandi.")
+            if changed and was_reviewed and entry.year.review_visible:
+                messages.info(request, "Hujjat yangilandi va tyutorga qayta tekshiruvga yuborildi.")
+            else:
+                messages.success(request, "Hujjat yangilandi.")
             _warn_if_long(request, entry)
             return redirect("reports:direction", entry.year_id, entry.direction_id)
     return render(
@@ -210,6 +218,8 @@ def entry_duplicate(request, pk):
         copy.pk = None
         copy.title = (src.title + " (nusxa)")[:400]
         copy.position = src.position + 1
+        copy.status, copy.verify_code, copy.review_comment = Entry.Status.PENDING, None, ""
+        copy.reviewed_by, copy.reviewed_at = None, None
         copy.save()
         for im in images:
             try:
@@ -232,7 +242,7 @@ def _document_entries(request, year_id, direction_id):
     year = get_object_or_404(AcademicYear, pk=year_id)
     qs = (
         Entry.objects.filter(user=request.user, year=year)
-        .select_related("direction", "user__faculty", "user__tutor")
+        .select_related("direction", "year", "reviewed_by", "user__faculty", "user__tutor")
         .prefetch_related("images")
     )
     if direction_id:
@@ -246,31 +256,10 @@ def _document_entries(request, year_id, direction_id):
 def preview(request, year_id, direction_id):
     """Hujjatni yuklab olmasdan, A4 sahifalar ko'rinishida brauzerda ko'rish."""
     year, direction, label, qs = _document_entries(request, year_id, direction_id)
-    pages = []
-    for e in qs:
-        imgs = [im for im in e.images.all() if im.image]
-        rows = []
-        if imgs:
-            layout, max_w = _image_layout(len(imgs))
-            w, h = _image_size_cm(e, layout, max_w)
-            start = 0
-            for n in layout:
-                rows.append(imgs[start:start + n])
-                start += n
-        else:
-            w = h = 0
-        pages.append({
-            "entry": e,
-            "paragraphs": [x.strip() for x in e.summary.replace("\r", "").split("\n") if x.strip()],
-            "rows": rows,
-            "img_w": f"{w:.2f}",
-            "img_h": f"{h:.2f}",
-            "fits": fits_one_page(e, len(imgs)),
-        })
     return render(
         request,
         "reports/preview.html",
-        {"year": year, "direction": direction, "direction_id": direction_id, "pages": pages, "u": request.user},
+        {"year": year, "direction": direction, "direction_id": direction_id, "pages": build_pages(qs), "u": request.user},
     )
 
 

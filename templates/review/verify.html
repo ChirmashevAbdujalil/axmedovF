@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Hujjatni tekshirish{% if code %} — {{ code }}{% endif %}{% endblock %}
+{% block body_class %}verify-body{% endblock %}
+{% block body %}
+<main class="verify">
+  <a href="{% url 'core:home' %}" class="brand verify-brand"><span class="brand-logo">🎓</span><span>{{ SITE_NAME }}<small>Ijtimoiy faollik indeksi</small></span></a>
+
+  <form method="get" action="{% url 'review:verify' %}" class="card verify-form">
+    <h1>🔎 Hujjat haqiqiyligini tekshirish</h1>
+    <p class="muted">Hujjat sahifasining pastki qismidagi 6 belgili <b>tekshirish kodini</b> kiriting yoki QR kodni telefon kamerasi bilan skanerlang.</p>
+    <div class="verify-input">
+      <input type="text" name="kod" value="{{ code }}" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P2QX" class="input code-input" aria-label="Tekshirish kodi" required>
+      <button class="btn btn-primary">Tekshirish</button>
+    </div>
+  </form>
+
+  {% if limited %}
+  <div class="card verify-result bad"><div class="vr-icon">⏱</div><h2>Juda ko‘p urinish</h2><p>Iltimos, 10 daqiqadan keyin qayta urinib ko‘ring.</p></div>
+  {% elif checked and entry %}
+  {% with u=entry.user %}
+  <article class="card verify-result good" id="malumotnoma">
+    <div class="vr-head">
+      <div class="vr-icon">✅</div>
+      <div>
+        <h2>Hujjat tasdiqlangan</h2>
+        <p class="muted">Ushbu sahifa platformada ro‘yxatdan o‘tgan va talabaning tyutori tomonidan tasdiqlangan.</p>
+      </div>
+    </div>
+    <h3 class="vr-title">MA’LUMOTNOMA</h3>
+    <table class="vr-table">
+      <tr><th>Tekshirish kodi</th><td><b class="code">{{ entry.verify_code }}</b></td></tr>
+      <tr><th>Talaba</th><td><b>{{ u.last_name }} {{ u.first_name }}</b></td></tr>
+      <tr><th>Fakultet</th><td>{{ u.faculty.name|default:"—" }}</td></tr>
+      <tr><th>Bosqich, guruh</th><td>{{ u.get_course_display|default:"—" }}{% if u.group %}, {{ u.group }}{% endif %}</td></tr>
+      <tr><th>O‘quv yili</th><td>{{ entry.year.name }}</td></tr>
+      <tr><th>Yo‘nalish (mezon)</th><td>{{ entry.direction.name }}</td></tr>
+      <tr><th>Sahifa sarlavhasi</th><td>{{ entry.title }}</td></tr>
+      <tr><th>Tadbir nomi</th><td>{{ entry.event_name }}</td></tr>
+      <tr><th>O‘tkazilgan joy</th><td>{{ entry.event_place }}</td></tr>
+      <tr><th>Talabaning o‘rni</th><td>{{ entry.role }}</td></tr>
+      {% if entry.link %}<tr><th>Link</th><td><a href="{{ entry.link }}" target="_blank" rel="noopener nofollow">{{ entry.link }}</a></td></tr>{% endif %}
+      <tr><th>Tasdiqlagan tyutor</th><td>{% if u.tutor %}{{ u.tutor }}{% else %}{{ entry.reviewed_by.get_full_name|default:"—" }}{% endif %}</td></tr>
+      <tr><th>Tasdiqlangan sana</th><td>{{ entry.reviewed_at|date:"d.m.Y H:i" }}</td></tr>
+    </table>
+    {% with imgs=entry.images.all %}{% if imgs %}
+    <div class="vr-imgs">{% for im in imgs %}<img src="{{ im.image.url }}" alt="" loading="lazy">{% endfor %}</div>
+    <p class="muted tiny">Hujjatdagi rasmlar va matn shu ma’lumotlarga mos kelishini solishtiring.</p>
+    {% endif %}{% endwith %}
+    <div class="vr-actions no-print">
+      <button type="button" class="btn btn-light" onclick="window.print()">🖨 Chop etish</button>
+    </div>
+  </article>
+  {% endwith %}
+  {% elif checked %}
+  <div class="card verify-result bad">
+    <div class="vr-icon">❌</div>
+    <h2>Tasdiqlangan hujjat topilmadi</h2>
+    <p><b>{{ code }}</b> kodi bilan tasdiqlangan sahifa yo‘q. Kod noto‘g‘ri yozilgan, tasdiq bekor qilingan yoki sahifa keyin o‘zgartirilgan bo‘lishi mumkin.</p>
+  </div>
+  {% endif %}
+  <p class="muted tiny center">Har bir tasdiqlangan sahifaning o‘z kodi bor. Talaba sahifani o‘zgartirsa, eski kod bekor bo‘ladi.</p>
+</main>
+{% endblock %}

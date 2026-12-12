@@ -6,6 +6,11 @@
 <form method="post" enctype="multipart/form-data" novalidate class="stack" style="max-width:900px">
   {% csrf_token %}
   {% include "partials/form_errors.html" %}
+  {% if entry and entry.year.review_visible and entry.status == "approved" %}
+  <div class="alert warning"><span>⚠️</span><div><b>Bu sahifa tyutor tomonidan tasdiqlangan</b> (kod: {{ entry.verify_code }}). Biror narsani o‘zgartirib saqlasangiz, tasdiq va kod bekor qilinadi, sahifa esa qayta tekshiruvga yuboriladi.</div></div>
+  {% elif entry and entry.year.review_visible and entry.status == "rejected" %}
+  <div class="alert danger"><span>❌</span><div><b>Tyutor bu sahifani rad etgan.</b>{% if entry.review_comment %} Izoh: “{{ entry.review_comment }}”.{% endif %} Kamchiliklarni tuzatib saqlang — sahifa avtomatik qayta tekshiruvga yuboriladi.</div></div>
+  {% endif %}
 
   <div class="card">
     <div class="card-head"><h3>1. Yo‘nalish va o‘quv yili</h3></div>

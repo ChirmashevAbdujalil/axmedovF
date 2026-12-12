@@ -280,7 +280,8 @@
   const fitZoom = () => {
     const sheet = wraps[0].querySelector(".sheet");
     const natural = sheet.offsetWidth; // 21cm, transform hisobga olinmaydi
-    return Math.min(1, (viewer.clientWidth - 16) / natural);
+    const box = wraps[0].parentElement; // ko'rish: .viewer, tekshiruv: .sheet-col
+    return Math.min(1, (box.clientWidth - 16) / natural);
   };
   const apply = () => {
     wraps.forEach((w) => {
@@ -299,11 +300,12 @@
   const current = () => {
     const top = (bar ? bar.offsetHeight : 0) + 20;
     let idx = 0;
-    wraps.forEach((w, i) => { if (w.getBoundingClientRect().top - top <= 40) idx = i; });
+    wraps.forEach((w, i) => { if ((w.closest(".review-item") || w).getBoundingClientRect().top - top <= 40) idx = i; });
     return idx;
   };
   const go = (i) => {
-    const w = wraps[Math.max(0, Math.min(wraps.length - 1, i))];
+    const w0 = wraps[Math.max(0, Math.min(wraps.length - 1, i))];
+    const w = w0.closest(".review-item") || w0;
     const top = w.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 12;
     window.scrollTo({ top, behavior: "smooth" });
   };
@@ -394,4 +396,37 @@
     if (e.target === sheet || e.target.closest("[data-close]")) sheet.hidden = true;
   });
   window.addEventListener("appinstalled", () => buttons.forEach((x) => { x.hidden = true; }));
+})();
+
+/* ---------- Tekshiruv: rad etishda izoh majburiy, ortga sanash ---------- */
+(() => {
+  document.querySelectorAll("[data-need-comment]").forEach((btn) =>
+    btn.addEventListener("click", (e) => {
+      const ta = btn.form.querySelector("textarea[name=comment]");
+      if (ta && !ta.value.trim()) {
+        e.preventDefault();
+        ta.focus();
+        ta.classList.add("need");
+        ta.placeholder = "Rad etish sababini yozing — talaba nimani tuzatishi kerak?";
+      }
+    }));
+  document.querySelectorAll("[data-countdown]").forEach((el) => {
+    const end = new Date(el.dataset.countdown).getTime();
+    const tick = () => {
+      let s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      if (!s) { location.reload(); return; }
+      const d = Math.floor(s / 86400); s %= 86400;
+      const h = Math.floor(s / 3600); s %= 3600;
+      const m = Math.floor(s / 60);
+      el.textContent = (d ? `${d} kun ` : "") + `${h} soat ${m} daqiqa`;
+    };
+    tick();
+    setInterval(tick, 30000);
+  });
+  const code = document.querySelector(".code-input");
+  if (code) code.addEventListener("input", () => {
+    const pos = code.selectionStart;
+    code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    code.setSelectionRange(pos, pos);
+  });
 })();

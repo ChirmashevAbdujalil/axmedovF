@@ -35,7 +35,7 @@
     <div class="card kpi"><div class="kpi-lbl">Ro‘yxatdan o‘tgan talabalar</div><div class="kpi-val">{{ k.students }}</div><div class="kpi-sub">{{ scope.label }}</div></div>
     <div class="card kpi"><div class="kpi-lbl">Telegram’da tasdiqlangan</div><div class="kpi-val">{{ k.verified }}</div><div class="kpi-sub">{{ k.verified_pct }}% talabalar</div></div>
     <div class="card kpi"><div class="kpi-lbl">Faol talabalar <span class="muted">(≥1 hujjat)</span></div><div class="kpi-val">{{ k.active }}</div><div class="kpi-sub">{{ k.active_pct }}% · {{ k.inactive }} nafari hali boshlamagan</div></div>
-    <div class="card kpi"><div class="kpi-lbl">Tayyorlangan sahifalar</div><div class="kpi-val">{{ k.pages }}</div><div class="kpi-sub">faol talabaga o‘rtacha {{ k.avg }}</div></div>
+    <div class="card kpi"><div class="kpi-lbl">Tayyorlangan sahifalar</div><div class="kpi-val">{{ k.pages }}</div><div class="kpi-sub">faol talabaga o‘rtacha {{ k.avg }} · ✅ {{ k.approved }} tasdiqlangan</div></div>
   </div>
 
   <div class="grid grid-2">
@@ -127,11 +127,11 @@
     <section class="card">
       <div class="card-head"><div><h3>Tyutorlar kesimida</h3><div class="muted small">Biriktirilgan talabalar faolligi</div></div></div>
       <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>Tyutor</th><th>Talaba</th><th>Faol</th><th>Sahifa</th></tr></thead>
+        <thead><tr><th>Tyutor</th><th>Talaba</th><th>Faol</th><th>Sahifa</th><th title="Tyutor tasdiqlagan sahifalar">✅</th></tr></thead>
         <tbody>
           {% for t in st.tutors %}
-          <tr><td><b>{{ t.name }}</b><div class="muted tiny">{{ t.faculty }}</div></td><td>{{ t.students }}</td><td>{{ t.active }} <span class="muted tiny">({{ t.active_pct }}%)</span></td><td><b>{{ t.pages }}</b></td></tr>
-          {% empty %}<tr><td colspan="4" class="muted">Tyutorlar yo‘q</td></tr>{% endfor %}
+          <tr><td><b>{{ t.name }}</b><div class="muted tiny">{{ t.faculty }}</div></td><td>{{ t.students }}</td><td>{{ t.active }} <span class="muted tiny">({{ t.active_pct }}%)</span></td><td><b>{{ t.pages }}</b></td><td>{{ t.approved }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="muted">Tyutorlar yo‘q</td></tr>{% endfor %}
         </tbody>
       </table></div>
     </section>

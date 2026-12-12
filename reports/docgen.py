@@ -12,8 +12,9 @@ from pathlib import Path
 
 from django.conf import settings
 from docx import Document
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -328,12 +329,53 @@ def _signatures(doc, user):
 
 
 
-def _page_break(doc):
-    p = _para(doc)
-    p.paragraph_format.line_spacing = Pt(1)
-    r = p.add_run()
-    r.font.size = Pt(1)
-    r.add_break(WD_BREAK.PAGE)
+def _footer(section, entry, first):
+    """Sahifa pastidagi tasdiq belgisi. Har bir tadbir — alohida bo'lim (section), o'z pastki qismi bilan."""
+    from .marks import entry_mark, qr_png
+
+    footer = section.footer
+    if not first:
+        footer.is_linked_to_previous = False  # oldingi sahifaning belgisi ko'chib o'tmasin
+    p0 = footer.paragraphs[0]
+    p0.paragraph_format.space_after = Pt(0)
+    mark = entry_mark(entry)
+    if mark is None:
+        return
+    if not mark.approved:
+        p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = _run(p0, "TASDIQLANMAGAN", size=11, bold=True, color="C00000")
+        spacing = OxmlElement("w:spacing")
+        spacing.set(qn("w:val"), "40")
+        r._element.get_or_add_rPr().append(spacing)
+        _run(p0, "  ·  bu sahifa tyutor tomonidan tasdiqlanmagan", size=8, color="7F7F7F")
+        return
+    t = footer.add_table(rows=1, cols=2, width=Cm(CONTENT_WIDTH_CM))
+    _set_table_borders(t, "none")
+    borders = t._tbl.tblPr.find(qn("w:tblBorders"))
+    top = borders.find(qn("w:top"))
+    top.set(qn("w:val"), "single")
+    top.set(qn("w:sz"), "4")
+    top.set(qn("w:color"), "A6A6A6")
+    _set_cell_margins(t, 0)
+    _set_col_widths(t, [CONTENT_WIDTH_CM - 1.6, 1.6])
+    left, right = t.rows[0].cells
+    left.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    p = _cell_para(left, WD_ALIGN_PARAGRAPH.LEFT)
+    _run(p, "TASDIQLANGAN", size=9, bold=True, color="2E7D32")
+    _run(p, "   ·   Tekshirish kodi: ", size=9)
+    _run(p, mark.code, size=11, bold=True)
+    p = _para(left, WD_ALIGN_PARAGRAPH.LEFT)
+    _run(p, f"Tasdiqladi: tyutor {mark.reviewer}" + (f", {mark.date}" if mark.date else ""), size=8, color="595959")
+    p = _para(left, WD_ALIGN_PARAGRAPH.LEFT)
+    _run(p, f"Haqiqiyligini tekshirish: {mark.base} — kodni kiriting yoki QR kodni skanerlang", size=8, color="595959")
+    png = qr_png(mark.url)
+    rp = _cell_para(right, WD_ALIGN_PARAGRAPH.RIGHT)
+    if png:
+        rp.add_run().add_picture(io.BytesIO(png), width=Cm(1.3), height=Cm(1.3))
+    # Jadvaldan keyingi bo'sh paragrafni ixchamlash
+    p0.paragraph_format.line_spacing = Pt(1)
+    footer._element.remove(p0._p)
+    footer._element.append(p0._p)
 
 
 def _new_document():
@@ -342,6 +384,7 @@ def _new_document():
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
     sec.top_margin, sec.bottom_margin = Cm(2), Cm(2)
     sec.left_margin, sec.right_margin = Cm(3), Cm(1.5)
+    sec.footer_distance = Cm(0.5)
     normal = doc.styles["Normal"]
     normal.font.name = FONT
     normal.font.size = Pt(14)
@@ -352,8 +395,9 @@ def _new_document():
 
 
 def add_entry(doc, entry, first=False):
-    if not first:
-        _page_break(doc)
+    # Har bir tadbir — yangi sahifadan boshlanadigan alohida bo'lim (pastki belgisi o'ziniki)
+    section = doc.sections[0] if first else doc.add_section(WD_SECTION.NEW_PAGE)
+    _footer(section, entry, first)
     _header(doc, entry.direction.name)
     _title(doc, entry.title)
     _summary(doc, entry.summary)

@@ -385,7 +385,7 @@ details.card[open] > summary { margin-bottom: 1rem; }
 .vb-btn:hover { background: rgba(255, 255, 255, .12); }
 .vb-zoom { font-size: .82rem; min-width: 58px; }
 .vb-count { font-size: .86rem; padding: 0 .3rem; }
-.viewer { padding: 1.5rem .5rem 4rem; display: flex; flex-direction: column; align-items: center; gap: 1.6rem; overflow-x: hidden; }
+.viewer { padding: 1.5rem .5rem 4rem; display: flex; flex-direction: column; align-items: center; gap: 1.6rem; overflow-x: hidden; overflow-x: clip; }
 .sheet-wrap { display: flex; flex-direction: column; gap: .4rem; transform-origin: top center; }
 .sheet-meta { display: flex; gap: .8rem; align-items: center; color: #d1d5db; font-size: .82rem; }
 .sheet-meta a { color: #c7d2fe; margin-left: auto; }
@@ -516,3 +516,78 @@ details.card[open] > summary { margin-bottom: 1rem; }
   .vb-btn { min-width: 30px; }
   .vb-zoom { min-width: 46px; }
 }
+
+/* ---------- Sahifa pastidagi tasdiq belgisi ---------- */
+.sheet { position: relative; }
+.d-foot { position: absolute; left: 3cm; right: 1.5cm; bottom: .5cm; height: 1.35cm; display: flex; align-items: flex-end; }
+.df-ok { display: flex; align-items: center; justify-content: space-between; gap: .4cm; width: 100%; border-top: .5pt solid #a6a6a6; padding-top: 2pt; }
+.df-text { font-size: 8pt; color: #595959; line-height: 1.3; }
+.df-text div:first-child { font-size: 9pt; color: #000; }
+.df-text .ok { color: #2e7d32; }
+.df-text .code { font-size: 11pt; letter-spacing: .04em; }
+.d-foot img { width: 1.3cm; height: 1.3cm; display: block; image-rendering: pixelated; }
+.df-no { width: 100%; text-align: center; padding-bottom: .35cm; color: #7f7f7f; font-size: 8pt; }
+.df-no b { color: #c00000; font-size: 11pt; letter-spacing: .1em; }
+
+/* ---------- Tyutor tekshiruvi ---------- */
+.st { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; font-weight: 700; padding: .18rem .55rem; border-radius: 999px; white-space: nowrap; }
+.st-ok { background: #dcfce7; color: #166534; }
+.st-wait { background: #f1f5f9; color: #334155; }
+.st-no { background: #fee2e2; color: #991b1b; }
+.status-cell > div { display: flex; gap: .3rem; flex-wrap: wrap; }
+.review-table td { vertical-align: middle; }
+.pager { display: flex; gap: .8rem; align-items: center; justify-content: center; padding-top: 1rem; }
+.review-top { max-width: 1400px; margin: 1rem auto 0; padding: 0 1rem; display: flex; flex-direction: column; gap: .8rem; }
+.review-filter { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.review-filter > a { color: #d1d5db; background: rgba(255, 255, 255, .07); padding: .4rem .8rem; border-radius: 999px; font-size: .84rem; }
+.review-filter > a.on { background: #fff; color: #111827; }
+.review-filter > a b { margin-left: .2rem; }
+.review-filter form { margin: 0; }
+.review-viewer { gap: 2rem; }
+.review-item { display: flex; gap: 1.2rem; align-items: flex-start; width: 100%; max-width: 1400px; scroll-margin-top: 70px; }
+.sheet-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+.decision { width: 320px; flex-shrink: 0; position: sticky; top: 72px; padding: 1rem; display: flex; flex-direction: column; gap: .55rem; border-left: 4px solid #94a3b8; }
+.decision.status-approved { border-left-color: #16a34a; }
+.decision.status-rejected { border-left-color: #dc2626; }
+.decision h4 { margin: 0; font-size: .95rem; line-height: 1.3; }
+.dec-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.dec-code b { font-family: ui-monospace, Consolas, monospace; font-size: 1.1rem; letter-spacing: .08em; }
+.dec-comment { background: #f8fafc; border-radius: 10px; padding: .55rem .7rem; font-size: .85rem; }
+.dec-form { display: flex; flex-direction: column; gap: .5rem; margin: 0; }
+.dec-form textarea { font-size: .86rem; }
+.dec-form textarea.need { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(239, 68, 68, .12); }
+.dec-btns { display: flex; gap: .5rem; }
+.dec-btns .btn { flex: 1; }
+@media (max-width: 1100px) {
+  .review-item { flex-direction: column; align-items: stretch; }
+  .decision { position: static; width: auto; }
+}
+/* ---------- Ochiq tekshirish sahifasi ---------- */
+.verify-body { background: var(--bg); }
+.verify { max-width: 720px; margin: 0 auto; padding: 2rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.verify-brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); font-weight: 800; align-self: center; }
+.verify-brand small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
+.verify-form h1 { font-size: 1.35rem; margin: 0 0 .4rem; }
+.verify-input { display: flex; gap: .6rem; margin-top: .8rem; }
+.code-input { font-family: ui-monospace, Consolas, monospace; font-size: 1.5rem; letter-spacing: .3em; text-transform: uppercase; text-align: center; font-weight: 700; }
+.verify-result { text-align: center; }
+.verify-result.good { text-align: left; border-top: 5px solid #16a34a; }
+.verify-result.bad { border-top: 5px solid #dc2626; }
+.vr-icon { font-size: 2.6rem; line-height: 1; }
+.vr-head { display: flex; gap: 1rem; align-items: center; }
+.vr-head h2 { margin: 0; color: #166534; }
+.vr-title { text-align: center; letter-spacing: .15em; margin: 1.2rem 0 .6rem; font-size: 1rem; }
+.vr-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.vr-table th { text-align: left; color: var(--muted); font-weight: 600; width: 38%; padding: .5rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.vr-table td { padding: .5rem .6rem; border-bottom: 1px solid var(--border); word-break: break-word; }
+.vr-table .code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .1em; font-size: 1.05rem; }
+.vr-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5rem; margin-top: 1rem; }
+.vr-imgs img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
+.vr-actions { margin-top: 1rem; text-align: right; }
+@media (max-width: 600px) { .verify-input { flex-direction: column; } .vr-table th { width: 42%; } }
+@media print { .no-print, .verify-form, .verify-brand { display: none !important; } .verify-result { box-shadow: none; border: 0; } }
+.review-status { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .2rem 0 .5rem; }
+.rs-comment { flex-basis: 100%; background: #fef2f2; border-radius: 10px; padding: .5rem .75rem; font-size: .88rem; color: #7f1d1d; }
+.rs-approved .rs-comment { background: #f0fdf4; color: #14532d; }
+.mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; }
+.review-summary { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }

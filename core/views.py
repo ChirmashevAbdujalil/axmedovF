@@ -18,6 +18,10 @@ def home(request):
 @login_required
 def dashboard(request):
     user = request.user
+    if not user.is_student:
+        # Tyutor, dekan va admin — o'z panellariga
+        if user.is_reviewer_area:
+            return redirect("review:home")
     state = subscription_state(user)
     year = AcademicYear.objects.filter(is_default=True).first() or AcademicYear.objects.filter(is_active=True).first()
     entries = Entry.objects.filter(user=user)
@@ -49,6 +53,10 @@ def dashboard(request):
             "recent": entries.select_related("direction").order_by("-created_at")[:5],
             "checklist": checklist,
             "checklist_done": sum(1 for c in checklist if c[1]),
+            "review": (
+                {r["status"]: r["n"] for r in entries.values("status").annotate(n=Count("id"))}
+                if year and year.review_visible else None
+            ),
         },
     )
 

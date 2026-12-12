@@ -1,0 +1,65 @@
+{% extends "app.html" %}
+{% block title %}Tekshiruv{% endblock %}
+{% block crumbs %}<div class="crumbs">{% if user.is_tutor %}Tyutor paneli{% elif user.is_dean %}Dekanat · {{ user.managed_faculty.name }}{% else %}Boshqaruv{% endif %}</div>{% endblock %}
+{% block page_title %}{% if user.is_tutor %}✅ Talabalarim{% elif user.is_dean %}🏛 Fakultet talabalari{% else %}✅ Talabalar tekshiruvi{% endif %}{% endblock %}
+{% block content %}
+<div class="stack">
+  {% include "review/_period.html" %}
+
+  <div class="grid grid-4 kpis">
+    <div class="card kpi"><div class="kpi-lbl">Talabalar</div><div class="kpi-val">{{ summary.students }}</div><div class="kpi-sub">{{ year.name }} · {{ summary.pages }} sahifa</div></div>
+    <div class="card kpi"><div class="kpi-lbl">⏳ Tekshirilmagan</div><div class="kpi-val">{{ summary.pending }}</div><div class="kpi-sub">sahifa kutmoqda</div></div>
+    <div class="card kpi"><div class="kpi-lbl">✅ Tasdiqlangan</div><div class="kpi-val">{{ summary.approved }}</div><div class="kpi-sub">sahifa</div></div>
+    <div class="card kpi"><div class="kpi-lbl">❌ Rad etilgan</div><div class="kpi-val">{{ summary.rejected }}</div><div class="kpi-sub">sahifa</div></div>
+  </div>
+
+  <form method="get" class="card filters">
+    <label>Qidirish<input type="search" name="q" value="{{ q }}" class="input" placeholder="Ism, familiya, guruh, telefon"></label>
+    <label>O‘quv yili<select name="year" class="select" data-autosubmit>{% for y in years %}<option value="{{ y.pk }}" {% if y == year %}selected{% endif %}>{{ y.name }}</option>{% endfor %}</select></label>
+    {% if faculties %}<label>Fakultet<select name="faculty" class="select" data-autosubmit><option value="">Barchasi</option>{% for f in faculties %}<option value="{{ f.pk }}" {% if request.GET.faculty == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>{% endif %}
+    {% if tutors %}<label>Tyutor<select name="tutor" class="select" data-autosubmit><option value="">Barchasi</option>{% for t in tutors %}<option value="{{ t.pk }}" {% if request.GET.tutor == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.last_name }} {{ t.first_name }}</option>{% endfor %}</select></label>{% endif %}
+    <label>Bosqich<select name="course" class="select" data-autosubmit><option value="">Barchasi</option>{% for v, l in courses %}<option value="{{ v }}" {% if request.GET.course == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label>Holat<select name="holat" class="select" data-autosubmit>
+      <option value="">Hammasi</option>
+      <option value="pending" {% if holat == "pending" %}selected{% endif %}>⏳ Tekshirilmagani bor</option>
+      <option value="rejected" {% if holat == "rejected" %}selected{% endif %}>❌ Rad etilgani bor</option>
+      <option value="approved" {% if holat == "approved" %}selected{% endif %}>✅ Hammasi tasdiqlangan</option>
+      <option value="empty" {% if holat == "empty" %}selected{% endif %}>📭 Hujjat yo‘q</option>
+    </select></label>
+    <noscript><button class="btn btn-primary">Ko‘rsatish</button></noscript>
+  </form>
+
+  <div class="card">
+    <div class="table-scroll"><table class="data-table review-table">
+      <thead><tr><th>Talaba</th><th class="hide-sm">Guruh</th>{% if not user.is_tutor %}<th class="hide-sm">Tyutor</th>{% endif %}<th>Sahifa</th><th>Holati</th><th></th></tr></thead>
+      <tbody>
+      {% for s in page %}
+        <tr>
+          <td><a href="{% url 'review:student' s.pk %}?year={{ year.pk }}"><b>{{ s.last_name }} {{ s.first_name }}</b></a><div class="muted tiny">{{ s.get_course_display }}{% if s.phone %} · {{ s.phone }}{% endif %}{% if user.is_superuser or user.is_staff %} · {{ s.faculty.name|default:"" }}{% endif %}</div></td>
+          <td class="hide-sm">{{ s.group|default:"—" }}</td>
+          {% if not user.is_tutor %}<td class="hide-sm small">{{ s.tutor.last_name|default:"—" }} {{ s.tutor.first_name|default:"" }}</td>{% endif %}
+          <td><b>{{ s.total }}</b></td>
+          <td class="status-cell"><div>
+            {% if s.total %}
+              {% if s.approved %}<span class="st st-ok" title="Tasdiqlangan">✅ {{ s.approved }}</span>{% endif %}
+              {% if s.pending %}<span class="st st-wait" title="Tekshirilmagan">⏳ {{ s.pending }}</span>{% endif %}
+              {% if s.rejected %}<span class="st st-no" title="Rad etilgan">❌ {{ s.rejected }}</span>{% endif %}
+            {% else %}<span class="muted small">hujjat yo‘q</span>{% endif %}
+          </div></td>
+          <td style="text-align:right"><a href="{% url 'review:student' s.pk %}?year={{ year.pk }}" class="btn btn-light btn-sm">{% if s.pending and user.is_tutor %}Tekshirish →{% else %}Ko‘rish →{% endif %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="muted center" style="padding:2rem">Talaba topilmadi.{% if user.is_tutor %} Sizga biriktirilgan talabalar ro‘yxatdan o‘tgach shu yerda chiqadi.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if page.paginator.num_pages > 1 %}
+    <div class="pager">
+      {% if page.has_previous %}<a class="btn btn-light btn-sm" href="?{{ params }}&page={{ page.previous_page_number }}">‹ Oldingi</a>{% endif %}
+      <span class="muted small">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-light btn-sm" href="?{{ params }}&page={{ page.next_page_number }}">Keyingi ›</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

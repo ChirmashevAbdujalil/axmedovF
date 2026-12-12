@@ -80,14 +80,17 @@ def build_xlsx(st: Stats) -> bytes:
         ("Hali hujjat tayyorlamaganlar", k["inactive"]),
         ("Jami sahifalar (tadbirlar)", k["pages"]),
         ("Faol talabaga o‘rtacha sahifa", k["avg"]),
+        ("Tyutor tasdiqlagan sahifalar", k["approved"]),
+        ("Tasdiqlanganlar ulushi, %", k["approved_pct"]),
     ], [46, 16], start_row=5)
     ws.auto_filter.ref = None
 
     # 2. Fakultetlar
     ws = wb.create_sheet("Fakultetlar")
-    rows = [(f["name"], f["students"], f["active"], f["active_pct"], f["pages"], f["avg"]) for f in st.faculties]
-    last = _table(ws, ["Fakultet", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar", "Faolga o‘rtacha"],
-                  rows, [52, 12, 14, 12, 12, 15])
+    rows = [(f["name"], f["students"], f["active"], f["active_pct"], f["pages"], f["avg"], f["approved"])
+            for f in st.faculties]
+    last = _table(ws, ["Fakultet", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar", "Faolga o‘rtacha",
+                       "Tasdiqlangan"], rows, [52, 12, 14, 12, 12, 15, 13])
     _bar_chart(ws, "Fakultetlar: tayyorlangan sahifalar", 1, 5, 2, last, "H2", "Sahifalar")
 
     # 3. Yo'nalishlar
@@ -119,17 +122,19 @@ def build_xlsx(st: Stats) -> bytes:
 
     # 5. Tyutorlar
     ws = wb.create_sheet("Tyutorlar")
-    rows = [(t["name"], t["faculty"], t["students"], t["active"], t["active_pct"], t["pages"]) for t in st.tutors]
-    _table(ws, ["Tyutor", "Fakultet", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar"],
-           rows, [34, 40, 12, 14, 12, 12])
+    rows = [(t["name"], t["faculty"], t["students"], t["active"], t["active_pct"], t["pages"], t["approved"],
+             t["pages"] - t["approved"]) for t in st.tutors]
+    _table(ws, ["Tyutor", "Fakultet", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar", "Tasdiqlangan",
+                "Tasdiqlanmagan"], rows, [34, 40, 12, 14, 12, 12, 13, 15])
 
     # 6. Talabalar
     ws = wb.create_sheet("Talabalar")
     rows = [(i, s["full_name"], s["username"], s["phone"], s["faculty__name"] or "", s["course_label"],
-             s["group"], s["tutor"], "Ha" if s["telegram__is_subscribed"] else "Yo‘q", s["n"], s["dirs"])
+             s["group"], s["tutor"], "Ha" if s["telegram__is_subscribed"] else "Yo‘q", s["n"], s["dirs"],
+             s["approved"])
             for i, s in enumerate(st.students, 1)]
     _table(ws, ["№", "F.I.Sh.", "Login", "Telefon", "Fakultet", "Bosqich", "Guruh", "Tyutor", "Telegram",
-                "Sahifalar", "Yo‘nalishlar"], rows, [6, 30, 16, 17, 44, 14, 12, 28, 11, 11, 13])
+                "Sahifalar", "Yo‘nalishlar", "Tasdiqlangan"], rows, [6, 30, 16, 17, 44, 14, 12, 28, 11, 11, 13, 13])
 
     buf = io.BytesIO()
     wb.save(buf)
