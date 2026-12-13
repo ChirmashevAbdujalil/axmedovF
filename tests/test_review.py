@@ -256,3 +256,30 @@ class ReviewTests(TestCase):
         for _ in range(30):
             self.client.get(reverse("review:verify_code", args=["AAAA22"]))
         self.assertEqual(self.client.get(reverse("review:verify_code", args=["AAAA22"])).status_code, 429)
+
+    @override_settings(DEBUG=True)
+    def test_demo_accounts_command(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        out = io.StringIO()
+        call_command("demo_accounts", "--start-review", stdout=out)
+        self.assertIn("demo.tyutor", out.getvalue())
+        call_command("demo_accounts", stdout=io.StringIO())  # qayta ishga tushirish xavfsiz
+        self.assertEqual(User.objects.filter(username__startswith="demo.").count(), 5)
+        tutor = User.objects.get(username="demo.tyutor")
+        self.assertTrue(tutor.is_tutor)
+        self.assertFalse(tutor.tutor_profile.is_active)  # ro'yxatda chiqmaydi
+        self.assertTrue(User.objects.get(username="demo.dekan").is_dean)
+        s1 = User.objects.get(username="demo.talaba1")
+        self.assertEqual(s1.entries.count(), 3)
+        self.assertEqual(s1.tutor, tutor.tutor_profile)
+        self.assertTrue(self.client.login(username="demo.tyutor", password="Demo12345!"))
+        self.assertContains(self.client.get(reverse("review:home")), "Karimov")
+        self.client.login(username="demo.talaba1", password="Demo12345!")
+        self.assertEqual(self.client.get(reverse("reports:index")).status_code, 200)
+        with override_settings(DEBUG=False), self.assertRaises(CommandError):
+            call_command("demo_accounts", stdout=io.StringIO())
+        call_command("demo_accounts", "--delete", stdout=io.StringIO())
+        self.assertFalse(User.objects.filter(username__startswith="demo.").exists())
+        self.assertFalse(Entry.objects.filter(user=s1).exists())
