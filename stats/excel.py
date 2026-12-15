@@ -66,7 +66,7 @@ def build_xlsx(st: Stats) -> bytes:
     # 1. Umumiy
     ws = wb.active
     ws.title = "Umumiy"
-    ws["A1"] = "Ijtimoiy faollik indeksi — dekanat statistikasi"
+    ws["A1"] = "Ijtimoiy faollik indeksi — statistika"
     ws["A1"].font = Font(bold=True, size=14)
     ws["A2"] = st.scope.label
     ws["A3"] = f"Yaratilgan: {timezone.localtime():%d.%m.%Y %H:%M}"
@@ -82,6 +82,12 @@ def build_xlsx(st: Stats) -> bytes:
         ("Faol talabaga o‘rtacha sahifa", k["avg"]),
         ("Tyutor tasdiqlagan sahifalar", k["approved"]),
         ("Tasdiqlanganlar ulushi, %", k["approved_pct"]),
+        ("Tekshirilmagan (kutilayotgan) sahifalar", k["pending"]),
+        ("Rad etilgan sahifalar", k["rejected"]),
+        ("Tekshirilgan sahifalar ulushi, %", k["reviewed_pct"]),
+        ("Rad etilgan sahifasi bor talabalar", k["with_rejected"]),
+        ("Shu hafta qo‘shilgan sahifalar", k["pages_week"]),
+        ("Shu hafta ro‘yxatdan o‘tganlar", k["new_students_week"]),
     ], [46, 16], start_row=5)
     ws.auto_filter.ref = None
 
@@ -105,11 +111,12 @@ def build_xlsx(st: Stats) -> bytes:
                 ws.cell(row=r, column=c).fill = WEAK_FILL
     _bar_chart(ws, "Yo‘nalishlar: tayyorlangan sahifalar", 1, 2, 2, last, "G2", "Sahifalar")
 
-    # 4. Fakultet x yo'nalish
-    ws = wb.create_sheet("Fakultet×yo‘nalish")
+    # 4. Kesim x yo'nalish (fakultet / tyutor / guruh)
+    label = st.matrix.get("label", "Fakultet")
+    ws = wb.create_sheet(f"{label}×yo‘nalish")
     cols = st.matrix["cols"]
-    headers = ["Fakultet"] + [d["name"] for d in cols] + ["Jami"]
-    rows = [[r["faculty"]["name"]] + [c["value"] for c in r["cells"]] + [r["total"]] for r in st.matrix["rows"]]
+    headers = [label] + [d["name"] for d in cols] + ["Jami"]
+    rows = [[r["segment"]["name"]] + [c["value"] for c in r["cells"]] + [r["total"]] for r in st.matrix["rows"]]
     rows.append(["Jami"] + [d["pages"] for d in cols] + [sum(d["pages"] for d in cols)])
     last = _table(ws, headers, rows, [44] + [16] * len(cols) + [10])
     ws.row_dimensions[1].height = 60
@@ -123,18 +130,37 @@ def build_xlsx(st: Stats) -> bytes:
     # 5. Tyutorlar
     ws = wb.create_sheet("Tyutorlar")
     rows = [(t["name"], t["faculty"], t["students"], t["active"], t["active_pct"], t["pages"], t["approved"],
-             t["pages"] - t["approved"]) for t in st.tutors]
+             t["pages"] - t["approved"], t["pending"], t["rejected"], t["reviewed_pct"]) for t in st.tutors]
     _table(ws, ["Tyutor", "Fakultet", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar", "Tasdiqlangan",
-                "Tasdiqlanmagan"], rows, [34, 40, 12, 14, 12, 12, 13, 15])
+                "Tasdiqlanmagan", "Kutilmoqda", "Rad etilgan", "Tekshirilgan, %"], rows,
+           [34, 40, 12, 14, 12, 12, 13, 15, 12, 12, 14])
 
     # 6. Talabalar
     ws = wb.create_sheet("Talabalar")
     rows = [(i, s["full_name"], s["username"], s["phone"], s["faculty__name"] or "", s["course_label"],
              s["group"], s["tutor"], "Ha" if s["telegram__is_subscribed"] else "Yo‘q", s["n"], s["dirs"],
-             s["approved"])
+             s["approved"], s["pending"], s["rejected"],
+             timezone.localtime(s["last"]).strftime("%d.%m.%Y %H:%M") if s["last"] else "")
             for i, s in enumerate(st.students, 1)]
     _table(ws, ["№", "F.I.Sh.", "Login", "Telefon", "Fakultet", "Bosqich", "Guruh", "Tyutor", "Telegram",
-                "Sahifalar", "Yo‘nalishlar", "Tasdiqlangan"], rows, [6, 30, 16, 17, 44, 14, 12, 28, 11, 11, 13, 13])
+                "Sahifalar", "Yo‘nalishlar", "Tasdiqlangan", "Kutilmoqda", "Rad etilgan", "Oxirgi faollik"], rows,
+           [6, 30, 16, 17, 44, 14, 12, 28, 11, 11, 13, 13, 12, 12, 17])
+
+    # 7. Bosqichlar
+    ws = wb.create_sheet("Bosqichlar")
+    rows = [(c["name"], c["students"], c["active"], c["active_pct"], c["pages"], c["approved"]) for c in st.courses]
+    _table(ws, ["Bosqich", "Talabalar", "Faol talabalar", "Faollik, %", "Sahifalar", "Tasdiqlangan"],
+           rows, [16, 12, 14, 12, 12, 13])
+
+    # 8. Haftalik dinamika
+    ws = wb.create_sheet("Dinamika")
+    series = st.timeline.get("series", [])
+    if series:
+        rows = []
+        for i, b in enumerate(series[0]["bars"]):
+            rows.append([b["label"]] + [s["bars"][i]["v"] for s in series])
+        last = _table(ws, ["Hafta (dushanba)"] + [s["label"] for s in series], rows, [18] + [22] * len(series))
+        _bar_chart(ws, "Haftalik qo‘shilgan sahifalar", 1, 2, 2, last, "F2", "Sahifalar")
 
     buf = io.BytesIO()
     wb.save(buf)

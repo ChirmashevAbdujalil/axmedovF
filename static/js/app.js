@@ -495,4 +495,58 @@
   };
   document.querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", () => copy(el.textContent.trim(), el)));
   document.querySelectorAll("[data-copy-all]").forEach((b) => b.addEventListener("click", () => copy(b.dataset.copyAll)));
+  /* ================= Statistika ================= */
+  // Bo'limlar (tablar)
+  document.querySelectorAll("[data-tabs]").forEach((box) => {
+    const tabs = box.querySelectorAll("[data-tab]");
+    tabs.forEach((t) => t.addEventListener("click", () => {
+      tabs.forEach((x) => { x.classList.toggle("active", x === t); x.setAttribute("aria-selected", x === t ? "true" : "false"); });
+      box.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== t.dataset.tab; });
+    }));
+  });
+
+  // Fakultet o'zgarsa — tyutor/guruh tanlovi tozalanadi (boshqa fakultetniki qolmasin)
+  document.querySelectorAll("select[data-reset]").forEach((sel) => sel.addEventListener("change", () => {
+    sel.dataset.reset.split(",").forEach((name) => {
+      const f = sel.form.querySelector(`[name="${name}"]`);
+      if (f) f.disabled = true;
+    });
+  }, true));
+
+  // Talabalar jadvali: saralash va qidirish
+  const stuBox = document.querySelector("[data-students]");
+  if (stuBox) {
+    const rows = [...stuBox.querySelectorAll("tbody tr[data-n]")];
+    const search = stuBox.querySelector(".stu-search");
+    const count = stuBox.querySelector(".stu-count");
+    const empty = stuBox.querySelector(".stu-empty");
+    let mode = "all";
+    const tests = {
+      all: () => true,
+      inactive: (r) => r.dataset.n === "0",
+      rejected: (r) => r.dataset.rej !== "0",
+      pending: (r) => r.dataset.pend !== "0",
+      notg: (r) => r.dataset.tg === "0",
+    };
+    const apply = () => {
+      const q = (search.value || "").trim().toLowerCase();
+      let shown = 0;
+      rows.forEach((r) => {
+        const ok = tests[mode](r) && (!q || r.dataset.q.includes(q));
+        r.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      count.textContent = mode === "all" && !q ? "" : `${shown} ta topildi`;
+      empty.hidden = shown > 0 || !rows.length;
+    };
+    const setMode = (m, scroll) => {
+      mode = m;
+      stuBox.querySelectorAll(".chip[data-student-filter]").forEach((c) => c.classList.toggle("active", c.dataset.studentFilter === m));
+      apply();
+      if (scroll) stuBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    document.querySelectorAll("[data-student-filter]").forEach((b) => b.addEventListener("click", () =>
+      setMode(b.dataset.studentFilter, !stuBox.contains(b))));
+    search.addEventListener("input", apply);
+  }
 })();

@@ -1,0 +1,18 @@
+{# Vertikal ustunli diagramma: bitta qator, bitta rang, uchi 4px yumaloq, ustiga olib borilsa — aniq son #}
+<div class="colchart{% if hist %} is-hist{% endif %}">
+  <div class="cc-axis" aria-hidden="true"><span>{{ top }}</span><span>{{ mid }}</span><span>0</span></div>
+  <div class="cc-plot">
+    <div class="cc-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="cc-bars">
+      {% for b in bars %}
+      <div class="cc-col{% if b.current %} current{% endif %}{% if b.zero %} zero{% endif %}" tabindex="0"
+           data-tip="{% if hist %}{{ b.label }} ta sahifa&#10;{{ b.v }} talaba · {{ b.pct }}%{% else %}{{ b.tip }}{% endif %}">
+        {% if hist %}<span class="cc-val">{{ b.v }}</span>{% endif %}
+        <span class="cc-fill" style="height:{{ b.h|stringformat:'.2f' }}%"></span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div></div>
+  <div class="cc-x" aria-hidden="true">{% for b in bars %}<span>{% if hist or b.show_label %}{{ b.label }}{% endif %}</span>{% endfor %}</div>
+</div>

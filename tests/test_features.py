@@ -163,7 +163,8 @@ class FeatureTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("spreadsheetml", r["Content-Type"])
         wb = load_workbook(io.BytesIO(r.content))
-        self.assertEqual(wb.sheetnames, ["Umumiy", "Fakultetlar", "Yo‘nalishlar", "Fakultet×yo‘nalish", "Tyutorlar", "Talabalar"])
+        self.assertEqual(wb.sheetnames, ["Umumiy", "Fakultetlar", "Yo‘nalishlar", "Fakultet×yo‘nalish", "Tyutorlar", "Talabalar",
+                                         "Bosqichlar", "Dinamika"])
         ws = wb["Talabalar"]
         self.assertEqual(ws.cell(row=2, column=2).value, "Yusupov Bobur")
         self.assertEqual(ws.cell(row=2, column=10).value, 4)

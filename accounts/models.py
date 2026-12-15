@@ -197,5 +197,6 @@ class User(AbstractUser):
 
 
 def can_view_stats(user):
-    """Statistika: superuser/staff yoki dekanat xodimi (managed_faculty belgilangan)."""
-    return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.managed_faculty_id))
+    """Statistika: superuser/staff (hammasi), dekanat (o'z fakulteti), tyutor (o'z talabalari)."""
+    return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.managed_faculty_id
+                                           or user.is_tutor))

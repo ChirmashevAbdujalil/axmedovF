@@ -78,19 +78,23 @@ python manage.py create_staff_accounts --url https://SAYTINGIZ/accounts/login/
 
 > Hujjatdagi tekshirish manzili `SITE_URL` sozlamasidan olinadi — serverda `.env` faylida `SITE_URL=https://saytingiz.uz` to‘g‘ri yozilganiga ishonch hosil qiling.
 
-### 📊 Dekanat statistikasi (`/statistika/`)
+### 📊 Statistika (`/statistika/`)
 
-Bu bo'limni administratorlar (`is_staff`) va dekanat xodimlari ko'radi. Dekanat xodimini belgilash uchun admin panelda talabaga **"Statistikani ko'radigan fakulteti"** maydoni tanlanadi. Bunday xodim faqat o'z fakultetining statistikasini ko'radi.
+Har kim faqat o‘ziga tegishli doirani ko‘radi — boshqasini so‘rasa ham (havola yoki Excel orqali) ko‘rsatilmaydi:
 
-- **Filtrlar:** o'quv yili, fakultet va bosqich.
-- **Asosiy ko'rsatkichlar:** ro'yxatdan o'tganlar, Telegram'da tasdiqlanganlar, faol talabalar (kamida bitta hujjat tayyorlaganlar) va jami sahifalar.
-- **Grafiklar:**
-  - fakultetlar bo'yicha sahifalar soni;
-  - har bir fakultetda faol talabalar ulushi;
-  - yo'nalishlar bo'yicha sahifalar soni va qamrov. Qamrovi o'rtachaning yarmidan past bo'lgan yo'nalishlar **⚠ Sust** deb belgilanadi;
-  - fakultet × yo'nalish issiqlik xaritasi.
-- **Jadvallar:** eng faol talabalar va tyutorlar kesimidagi natijalar.
-- **Excel eksport.** Fayl 6 ta varaqdan iborat: Umumiy, Fakultetlar (grafigi bilan), Yo'nalishlar (grafigi bilan, sust yo'nalishlar sariq rangda), Fakultet×yo'nalish (rangli shkala bilan), Tyutorlar va Talabalar (to'liq ro'yxat, filtrlar bilan).
+| Kim | Nimani ko‘radi | Asosiy kesim |
+|---|---|---|
+| Bosh admin / xodim (`is_staff`) | barcha fakultetlar; fakultet → tyutor → guruh bo‘yicha chuqurlashish | fakultetlar |
+| Dekan | faqat o‘z fakulteti (🔒); tyutor va guruh bo‘yicha filtr | tyutorlar |
+| Tyutor | faqat o‘ziga biriktirilgan talabalar (🔒); guruh bo‘yicha filtr | guruhlar |
+
+- **Filtrlar:** o‘quv yili, fakultet, tyutor, guruh, bosqich. Diagrammadagi nomni bossangiz — o‘sha kesimga chuqurroq kirasiz.
+- **Asosiy ko‘rsatkichlar:** talabalar (+ shu haftada), faol talabalar ulushi, sahifalar (+ shu haftada, o‘rtacha), tyutor tasdiqlashi (✅ / ⏳ / ❌).
+- **Haftalik dinamika** (so‘nggi 16 hafta): qo‘shilgan sahifalar, ro‘yxatdan o‘tganlar, tyutor qarorlari.
+- **Kesimlar:** sahifalar soni, faollik ulushi, tasdiqlash holati; faollik taqsimoti (necha talaba nechtadan sahifa tayyorlagan); yo‘nalishlar va qamrov (**⚠ Sust** yo‘nalishlar); kesim × yo‘nalish issiqlik xaritasi; bosqichlar; tyutorlar (faollik va tekshirish holati).
+- **E’tibor talab qiladi:** hali boshlamaganlar, rad etilgan sahifasi borlar, tekshirilmagan sahifasi borlar, Telegram’siz talabalar — bosilganda talabalar jadvali shu bo‘yicha saralanadi.
+- **Talabalar jadvali:** qidiruv, saralash, har bir talabaning sahifalari, holati va oxirgi faolligi.
+- **Excel eksport** (tanlangan filtr bo‘yicha): Umumiy, Fakultetlar, Yo‘nalishlar, Kesim×yo‘nalish, Tyutorlar, Talabalar, Bosqichlar, Dinamika.
 
 ### 📲 Telefonga o'rnatish (PWA)
 
@@ -289,7 +293,7 @@ config/      — sozlamalar, URL'lar
 accounts/    — foydalanuvchi, fakultet, tyutor, ro'yxatdan o'tish, profil
 tg/          — Telegram kanallar, bot, obunani tekshirish
 reports/     — o'quv yili, yo'nalish, hujjatlar, Word/PDF generator (docgen.py)
-stats/       — dekanat statistikasi va Excel eksport
+stats/       — statistika (admin, dekan, tyutor) va Excel eksport
 review/      — tyutor tekshiruvi, dekan paneli, ochiq tekshirish sahifasi (/tekshirish/)
 core/        — bosh sahifa, kabinet, PWA (manifest, sw.js), load_initial buyrug'i
 templates/   — HTML shablonlar

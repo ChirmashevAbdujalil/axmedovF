@@ -11,10 +11,12 @@ from accounts.models import User, can_view_stats
 from .excel import build_xlsx
 from .services import build_stats, resolve_scope
 
+STUDENT_ROWS = 400  # sahifadagi talabalar jadvali (to'liq ro'yxat — Excel'da)
+
 
 def _guard(request):
     if not can_view_stats(request.user):
-        raise PermissionDenied("Statistika faqat dekanat va administratorlar uchun.")
+        raise PermissionDenied("Statistika faqat tyutor, dekanat va administratorlar uchun.")
     return resolve_scope(request.user, request.GET)
 
 
@@ -24,7 +26,8 @@ def index(request):
     st = build_stats(scope)
     return render(request, "stats/index.html", {
         "st": st, "scope": scope, "courses": User.Course.choices,
-        "top_students": st.students[:15],
+        "students_shown": st.students[:STUDENT_ROWS], "student_rows": STUDENT_ROWS,
+        "series": st.timeline["series"],
     })
 
 
@@ -33,7 +36,9 @@ def export_xlsx(request):
     scope = _guard(request)
     data = build_xlsx(build_stats(scope))
     parts = ["statistika", scope.year.name if scope.year else ""]
-    if scope.faculty:
+    if scope.tutor:
+        parts.append(scope.tutor.last_name)
+    elif scope.faculty:
         parts.append(scope.faculty.name)
     parts.append(f"{timezone.localdate():%Y-%m-%d}")
     name = "_".join(p for p in parts if p).replace(" ", "_").replace("/", "-")

@@ -30,7 +30,7 @@
       {% if user.is_reviewer_area %}
       <a href="{% url 'review:home' %}" class="{% if url == 'review:home' %}active{% endif %}"><span class="ico">{% if user.is_dean %}🏛{% else %}✅{% endif %}</span> {% if user.is_tutor %}Talabalarim (tekshiruv){% elif user.is_dean %}Fakultet talabalari{% else %}Talabalar tekshiruvi{% endif %}</a>
       {% endif %}
-      {% if user.is_staff or user.managed_faculty_id %}
+      {% if user.is_staff or user.managed_faculty_id or user.is_tutor %}
       <a href="{% url 'stats:index' %}" class="{% if url == 'stats:index' %}active{% endif %}"><span class="ico">📊</span> Statistika</a>
       {% endif %}
       {% if user.is_staff %}

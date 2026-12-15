@@ -1,11 +1,13 @@
 {% extends "app.html" %}
-{% block title %}Dekanat statistikasi{% endblock %}
-{% block crumbs %}<div class="crumbs">Boshqaruv</div>{% endblock %}
-{% block page_title %}📊 Dekanat statistikasi{% endblock %}
+{% block title %}Statistika{% endblock %}
+{% block crumbs %}<div class="crumbs">{% if scope.role == "tutor" %}Tyutor paneli{% elif scope.role == "dean" %}Dekanat · {{ scope.faculty.name }}{% else %}Boshqaruv{% endif %}</div>{% endblock %}
+{% block page_title %}📊 {% if scope.role == "tutor" %}Talabalarim statistikasi{% elif scope.role == "dean" %}Fakultet statistikasi{% else %}Statistika{% endif %}{% endblock %}
 {% block top_actions %}<a href="{% url 'stats:export' %}?{{ request.GET.urlencode }}" class="btn btn-success" data-loading="Tayyorlanmoqda">📗 Excel’ga eksport</a>{% endblock %}
 {% block content %}
 {% with k=st.kpi %}
 <div class="stack stats-page">
+
+  {# ---------------- Filtrlar ---------------- #}
   <form method="get" class="card filters" aria-label="Filtrlar">
     <label>O‘quv yili
       <select name="year" class="select" data-autosubmit>
@@ -16,12 +18,30 @@
       {% if scope.locked %}
       <span class="select locked" title="Sizga biriktirilgan fakultet">🔒 {{ scope.faculty.name }}</span>
       {% else %}
-      <select name="faculty" class="select" data-autosubmit>
+      <select name="faculty" class="select" data-autosubmit data-reset="tutor,group">
         <option value="">Barcha fakultetlar</option>
         {% for f in scope.faculties %}<option value="{{ f.pk }}" {% if f == scope.faculty %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
       </select>
       {% endif %}
     </label>
+    {% if scope.tutor_locked %}
+    <label>Tyutor<span class="select locked" title="Faqat sizga biriktirilgan talabalar">🔒 {{ scope.tutor.last_name }} {{ scope.tutor.first_name }}</span></label>
+    {% elif scope.tutors %}
+    <label>Tyutor
+      <select name="tutor" class="select" data-autosubmit data-reset="group">
+        <option value="">Barcha tyutorlar</option>
+        {% for t in scope.tutors %}<option value="{{ t.pk }}" {% if t == scope.tutor %}selected{% endif %}>{{ t.last_name }} {{ t.first_name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% if scope.groups %}
+    <label>Guruh
+      <select name="group" class="select" data-autosubmit>
+        <option value="">Barcha guruhlar</option>
+        {% for g in scope.groups %}<option value="{{ g }}" {% if g == scope.group %}selected{% endif %}>{{ g }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
     <label>Bosqich
       <select name="course" class="select" data-autosubmit>
         <option value="">Barcha bosqichlar</option>
@@ -31,37 +51,72 @@
     <noscript><button class="btn btn-primary">Ko‘rsatish</button></noscript>
   </form>
 
-  <div class="grid grid-4 kpis">
-    <div class="card kpi"><div class="kpi-lbl">Ro‘yxatdan o‘tgan talabalar</div><div class="kpi-val">{{ k.students }}</div><div class="kpi-sub">{{ scope.label }}</div></div>
-    <div class="card kpi"><div class="kpi-lbl">Telegram’da tasdiqlangan</div><div class="kpi-val">{{ k.verified }}</div><div class="kpi-sub">{{ k.verified_pct }}% talabalar</div></div>
-    <div class="card kpi"><div class="kpi-lbl">Faol talabalar <span class="muted">(≥1 hujjat)</span></div><div class="kpi-val">{{ k.active }}</div><div class="kpi-sub">{{ k.active_pct }}% · {{ k.inactive }} nafari hali boshlamagan</div></div>
-    <div class="card kpi"><div class="kpi-lbl">Tayyorlangan sahifalar</div><div class="kpi-val">{{ k.pages }}</div><div class="kpi-sub">faol talabaga o‘rtacha {{ k.avg }} · ✅ {{ k.approved }} tasdiqlangan</div></div>
+  <div class="scope-note">
+    {% if scope.role == "tutor" %}🔒 Faqat <b>sizga biriktirilgan talabalar</b> statistikasi ko‘rsatilmoqda.
+    {% elif scope.role == "dean" %}🔒 Faqat <b>{{ scope.faculty.name }}</b> ma’lumotlari ko‘rsatilmoqda.{% if not scope.tutor %} Tyutor nomini bossangiz — uning talabalarini ko‘rasiz.{% endif %}
+    {% else %}Ko‘rsatilmoqda: <b>{{ scope.label }}</b>.{% if scope.dimension != "group" %} {{ scope.dim_label }} nomini bossangiz — chuqurroq ko‘rasiz.{% endif %}{% endif %}
   </div>
 
+  {# ---------------- Asosiy ko'rsatkichlar ---------------- #}
+  <div class="grid grid-4 kpis">
+    <div class="card kpi"><div class="kpi-lbl">👨‍🎓 Talabalar</div><div class="kpi-val">{{ k.students }}</div>
+      <div class="kpi-sub">{% if k.new_students_week %}<b class="up">+{{ k.new_students_week }}</b> shu haftada · {% endif %}Telegram’da {{ k.verified_pct }}%</div></div>
+    <div class="card kpi"><div class="kpi-lbl">🔥 Faol talabalar <span class="muted">(≥1 sahifa)</span></div><div class="kpi-val">{{ k.active }}<small> · {{ k.active_pct }}%</small></div>
+      <div class="meter" style="margin:.35rem 0"><span style="width:{{ k.active_pct }}%"></span></div>
+      <div class="kpi-sub">{{ k.inactive }} nafari hali boshlamagan</div></div>
+    <div class="card kpi"><div class="kpi-lbl">📄 Tayyorlangan sahifalar</div><div class="kpi-val">{{ k.pages }}</div>
+      <div class="kpi-sub">{% if k.pages_week %}<b class="up">+{{ k.pages_week }}</b> shu haftada · {% endif %}faolga o‘rtacha {{ k.avg }} sahifa, {{ k.avg_dirs }} yo‘nalish</div></div>
+    <div class="card kpi"><div class="kpi-lbl">✅ Tyutor tasdiqlashi</div><div class="kpi-val">{{ k.approved_pct }}%<small> tasdiqlangan</small></div>
+      <div class="sbar sm" aria-hidden="true">{% if k.pages %}<i class="ok" style="width:{{ k.w_ok|stringformat:'.2f' }}%"></i><i class="wait" style="width:{{ k.w_wait|stringformat:'.2f' }}%"></i><i class="no" style="width:{{ k.w_no|stringformat:'.2f' }}%"></i>{% endif %}</div>
+      <div class="kpi-sub">✅ {{ k.approved }} · ⏳ {{ k.pending }} · ❌ {{ k.rejected }}{% if k.review_state == "not_set" or k.review_state == "scheduled" %} · <span class="muted">muddat {% if k.review_state == "not_set" %}belgilanmagan{% else %}boshlanmagan{% endif %}</span>{% endif %}</div></div>
+  </div>
+
+  {# ---------------- Dinamika ---------------- #}
+  <section class="card chart-card" data-tabs>
+    <div class="card-head">
+      <div><h3>📈 Haftalik dinamika</h3><div class="muted small">So‘nggi {{ st.timeline.weeks }} hafta · ustunga olib boring — aniq son chiqadi</div></div>
+      <div class="spacer"></div>
+      <div class="seg-tabs" role="tablist">
+        {% for s in series %}<button type="button" role="tab" class="{% if forloop.first %}active{% endif %}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" data-tab="{{ s.key }}">{{ s.label }}</button>{% endfor %}
+      </div>
+    </div>
+    {% for s in series %}
+    <div class="tab-pane" data-pane="{{ s.key }}" {% if not forloop.first %}hidden{% endif %}>
+      <div class="cc-summary">{{ s.label }}: jami <b>{{ s.total }}</b> {{ s.unit }} · shu hafta <b>{{ s.last }}</b> · o‘tgan hafta <b>{{ s.prev }}</b></div>
+      {% include "stats/_colchart.html" with bars=s.bars top=s.max mid=s.mid %}
+      <details class="as-table"><summary>📋 Jadval ko‘rinishi</summary>
+        <table class="data-table"><thead><tr><th>Hafta</th><th>{{ s.label }}</th></tr></thead>
+        <tbody>{% for b in s.bars reversed %}<tr><td>{{ b.label }}</td><td>{{ b.v }}</td></tr>{% endfor %}</tbody></table>
+      </details>
+    </div>
+    {% endfor %}
+  </section>
+
+  {# ---------------- Kesimlar ---------------- #}
   <div class="grid grid-2">
     <section class="card chart-card">
-      <div class="card-head"><div><h3>Fakultetlar kesimida</h3><div class="muted small">Tayyorlangan sahifalar soni</div></div></div>
+      <div class="card-head"><div><h3>{{ scope.dim_plural }} kesimida</h3><div class="muted small">Tayyorlangan sahifalar soni</div></div></div>
       {% if k.pages %}
       <div class="hbars" role="list">
-        {% for f in st.faculties %}
-        <div class="hbar" role="listitem" tabindex="0" data-tip="{{ f.name }}&#10;{{ f.pages }} sahifa · {{ f.active }}/{{ f.students }} talaba faol ({{ f.active_pct }}%)">
-          <span class="hb-label" title="{{ f.name }}">{{ f.short }}</span>
+        {% for f in st.segments %}
+        <div class="hbar" role="listitem" tabindex="0" data-tip="{{ f.name }}&#10;{{ f.pages }} sahifa · {{ f.active }}/{{ f.students }} talaba faol ({{ f.active_pct }}%)&#10;faolga o‘rtacha {{ f.avg }} sahifa">
+          <span class="hb-label" title="{{ f.name }}">{% if f.link %}<a href="?{{ f.link }}">{{ f.short }}</a>{% else %}{{ f.short }}{% endif %}</span>
           <span class="hb-track"><span class="hb-fill" style="width:{{ f.bar }}%"></span><span class="hb-val">{{ f.pages }}</span></span>
         </div>
         {% endfor %}
       </div>
       {% else %}<p class="muted chart-empty">Bu filtr bo‘yicha hali sahifa tayyorlanmagan.</p>{% endif %}
       <details class="as-table"><summary>📋 Jadval ko‘rinishi</summary>
-        <table class="data-table"><thead><tr><th>Fakultet</th><th>Talaba</th><th>Faol</th><th>Sahifa</th></tr></thead>
-        <tbody>{% for f in st.faculties %}<tr><td>{{ f.name }}</td><td>{{ f.students }}</td><td>{{ f.active }}</td><td>{{ f.pages }}</td></tr>{% endfor %}</tbody></table>
+        <table class="data-table"><thead><tr><th>{{ scope.dim_label }}</th><th>Talaba</th><th>Faol</th><th>Sahifa</th><th>O‘rtacha</th></tr></thead>
+        <tbody>{% for f in st.segments %}<tr><td>{{ f.name }}</td><td>{{ f.students }}</td><td>{{ f.active }} ({{ f.active_pct }}%)</td><td>{{ f.pages }}</td><td>{{ f.avg }}</td></tr>{% endfor %}</tbody></table>
       </details>
     </section>
 
     <section class="card chart-card">
-      <div class="card-head"><div><h3>Talabalar faolligi</h3><div class="muted small">Kamida bitta hujjat tayyorlagan talabalar ulushi</div></div></div>
+      <div class="card-head"><div><h3>Talabalar faolligi</h3><div class="muted small">Kamida bitta sahifa tayyorlagan talabalar ulushi</div></div></div>
       <div class="meters">
-        {% for f in st.faculties %}
-        <div class="meter-row" tabindex="0" data-tip="{{ f.name }}&#10;{{ f.active }} / {{ f.students }} talaba hujjat tayyorlagan">
+        {% for f in st.segments %}
+        <div class="meter-row" tabindex="0" data-tip="{{ f.name }}&#10;{{ f.active }} / {{ f.students }} talaba hujjat tayyorlagan&#10;Telegram’da: {{ f.verified }}">
           <div class="meter-head"><span title="{{ f.name }}">{{ f.short }}</span><b>{{ f.active_pct }}%</b></div>
           <div class="meter"><span style="width:{{ f.active_pct }}%"></span></div>
           <div class="muted tiny">{{ f.active }} / {{ f.students }} talaba</div>
@@ -71,6 +126,34 @@
     </section>
   </div>
 
+  <div class="grid grid-2">
+    <section class="card chart-card">
+      <div class="card-head">
+        <div><h3>Tasdiqlash holati</h3><div class="muted small">{{ scope.dim_plural }} kesimida, sahifalar ulushi</div></div>
+        <div class="spacer"></div>
+        <div class="legend"><span><i class="ok"></i>✅ Tasdiqlangan</span><span><i class="wait"></i>⏳ Kutilmoqda</span><span><i class="no"></i>❌ Rad etilgan</span></div>
+      </div>
+      {% if k.pages %}
+      <div class="sbars">
+        {% for f in st.segments %}{% if f.pages %}
+        <div class="sbar-row" tabindex="0" data-tip="{{ f.name }}&#10;✅ {{ f.approved }} · ⏳ {{ f.pending }} · ❌ {{ f.rejected }}&#10;Tekshirilgan: {{ f.reviewed_pct }}%">
+          <span class="hb-label" title="{{ f.name }}">{{ f.short }}</span>
+          <span class="sbar"><i class="ok" style="width:{{ f.w_ok|stringformat:'.2f' }}%"></i><i class="wait" style="width:{{ f.w_wait|stringformat:'.2f' }}%"></i><i class="no" style="width:{{ f.w_no|stringformat:'.2f' }}%"></i></span>
+          <span class="sbar-val">{{ f.approved_pct }}%</span>
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+      {% else %}<p class="muted chart-empty">Hali sahifa yo‘q.</p>{% endif %}
+    </section>
+
+    <section class="card chart-card">
+      <div class="card-head"><div><h3>Faollik taqsimoti</h3><div class="muted small">Necha talaba nechtadan sahifa tayyorlagan</div></div></div>
+      {% include "stats/_colchart.html" with bars=st.buckets top=st.buckets_max mid=st.buckets_mid hist=True %}
+      <div class="muted tiny center" style="margin-top:.4rem">tayyorlangan sahifalar soni</div>
+    </section>
+  </div>
+
+  {# ---------------- Yo'nalishlar ---------------- #}
   <section class="card chart-card">
     <div class="card-head">
       <div><h3>Yo‘nalishlar kesimida</h3><div class="muted small">Sahifalar soni va faol talabalarning necha foizi shu yo‘nalishda hujjat tayyorlagani (qamrov)</div></div>
@@ -79,7 +162,7 @@
     </div>
     <div class="hbars dirs" role="list">
       {% for d in st.directions %}
-      <div class="hbar {% if d.weak %}is-weak{% endif %}" role="listitem" tabindex="0" data-tip="{{ d.name }}&#10;{{ d.pages }} sahifa · {{ d.students }} talaba&#10;Faollar qamrovi: {{ d.coverage }}%{% if d.weak %}&#10;⚠ Sust yo‘nalish{% endif %}">
+      <div class="hbar {% if d.weak %}is-weak{% endif %}" role="listitem" tabindex="0" data-tip="{{ d.name }}&#10;{{ d.pages }} sahifa · {{ d.students }} talaba&#10;Faollar qamrovi: {{ d.coverage }}% · tasdiqlangan {{ d.approved_pct }}%{% if d.weak %}&#10;⚠ Sust yo‘nalish{% endif %}">
         <span class="hb-label" title="{{ d.name }}">{{ d.icon }} {{ d.name }}</span>
         <span class="hb-track"><span class="hb-fill" style="width:{{ d.bar }}%"></span><span class="hb-val">{{ d.pages }}</span></span>
         <span class="hb-extra">{{ d.coverage }}% qamrov{% if d.weak %} <span class="status-chip warning sm">⚠ Sust</span>{% endif %}</span>
@@ -90,7 +173,7 @@
 
   <section class="card chart-card">
     <div class="card-head">
-      <div><h3>Fakultet × yo‘nalish</h3><div class="muted small">Har bir katakda — tayyorlangan sahifalar soni. Rang qancha to‘q bo‘lsa, shuncha ko‘p.</div></div>
+      <div><h3>{{ st.matrix.label }} × yo‘nalish</h3><div class="muted small">Har bir katakda — tayyorlangan sahifalar soni. Rang qancha to‘q bo‘lsa, shuncha ko‘p.</div></div>
       <div class="spacer"></div>
       <div class="heat-legend" aria-hidden="true">
         <span>0</span><i style="background:{{ st.matrix.zero }}"></i>
@@ -99,11 +182,11 @@
     </div>
     <div class="heat-wrap">
       <table class="heat">
-        <thead><tr><th class="sticky">Fakultet</th>{% for d in st.matrix.cols %}<th title="{{ d.name }}"><span>{{ d.icon }}</span>{{ d.name|truncatechars:34 }}</th>{% endfor %}<th>Jami</th></tr></thead>
+        <thead><tr><th class="sticky">{{ st.matrix.label }}</th>{% for d in st.matrix.cols %}<th title="{{ d.name }}"><span>{{ d.icon }}</span>{{ d.name|truncatechars:34 }}</th>{% endfor %}<th>Jami</th></tr></thead>
         <tbody>
           {% for r in st.matrix.rows %}
-          <tr><th class="sticky" title="{{ r.faculty.name }}">{{ r.faculty.short }}</th>
-            {% for c in r.cells %}<td style="background:{{ c.bg }};color:{{ c.fg }}" tabindex="0" data-tip="{{ r.faculty.short }}&#10;{{ c.direction }}: {{ c.value }} sahifa">{{ c.value }}</td>{% endfor %}
+          <tr><th class="sticky" title="{{ r.segment.name }}">{{ r.segment.short }}</th>
+            {% for c in r.cells %}<td style="background:{{ c.bg }};color:{{ c.fg }}" tabindex="0" data-tip="{{ r.segment.short }}&#10;{{ c.direction }}: {{ c.value }} sahifa">{{ c.value }}</td>{% endfor %}
             <td class="total">{{ r.total }}</td></tr>
           {% endfor %}
         </tbody>
@@ -114,28 +197,76 @@
 
   <div class="grid grid-2">
     <section class="card">
-      <div class="card-head"><div><h3>Eng faol talabalar</h3><div class="muted small">To‘liq ro‘yxat — Excel faylining “Talabalar” varag‘ida</div></div></div>
-      <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>#</th><th>Talaba</th><th class="hide-sm">Fakultet</th><th>Sahifa</th><th>Yo‘n.</th></tr></thead>
-        <tbody>
-          {% for s in top_students %}{% if s.n %}
-          <tr><td>{{ forloop.counter }}</td><td><b>{{ s.full_name }}</b><div class="muted tiny">{{ s.course_label }}{% if s.group %} · {{ s.group }}{% endif %}<span class="show-sm"> · {{ s.faculty_short }}</span></div></td><td class="small hide-sm">{{ s.faculty_short|default:"—" }}</td><td><b>{{ s.n }}</b></td><td>{{ s.dirs }}</td></tr>
-          {% endif %}{% empty %}<tr><td colspan="5" class="muted">Ma’lumot yo‘q</td></tr>{% endfor %}
-        </tbody>
-      </table></div>
+      <div class="card-head"><div><h3>⚠️ E’tibor talab qiladi</h3><div class="muted small">Bosing — pastdagi talabalar ro‘yxati shu bo‘yicha saralanadi</div></div></div>
+      <ul class="attn">
+        <li><button type="button" data-student-filter="inactive"><span class="n">{{ k.inactive }}</span><span>talaba hali birorta ham sahifa tayyorlamagan</span><span class="go">→</span></button></li>
+        <li><button type="button" data-student-filter="rejected"><span class="n">{{ k.with_rejected }}</span><span>talabaning rad etilgan sahifasi bor — tuzatishi kerak</span><span class="go">→</span></button></li>
+        <li><button type="button" data-student-filter="pending"><span class="n">{{ k.with_pending }}</span><span>talabada tyutor hali tekshirmagan sahifa bor ({{ k.pending }} ta sahifa)</span><span class="go">→</span></button></li>
+        <li><button type="button" data-student-filter="notg"><span class="n">{{ k.no_tg }}</span><span>talaba Telegram kanallarga a’zoligini tasdiqlamagan</span><span class="go">→</span></button></li>
+      </ul>
     </section>
     <section class="card">
-      <div class="card-head"><div><h3>Tyutorlar kesimida</h3><div class="muted small">Biriktirilgan talabalar faolligi</div></div></div>
+      <div class="card-head"><div><h3>🎓 Bosqichlar kesimida</h3><div class="muted small">Talabalar soni va faolligi</div></div></div>
       <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>Tyutor</th><th>Talaba</th><th>Faol</th><th>Sahifa</th><th title="Tyutor tasdiqlagan sahifalar">✅</th></tr></thead>
-        <tbody>
-          {% for t in st.tutors %}
-          <tr><td><b>{{ t.name }}</b><div class="muted tiny">{{ t.faculty }}</div></td><td>{{ t.students }}</td><td>{{ t.active }} <span class="muted tiny">({{ t.active_pct }}%)</span></td><td><b>{{ t.pages }}</b></td><td>{{ t.approved }}</td></tr>
-          {% empty %}<tr><td colspan="5" class="muted">Tyutorlar yo‘q</td></tr>{% endfor %}
-        </tbody>
+        <thead><tr><th>Bosqich</th><th>Talaba</th><th style="width:38%">Faollik</th><th>Sahifa</th><th title="Tasdiqlangan">✅</th></tr></thead>
+        <tbody>{% for c in st.courses %}
+          <tr><td><b>{{ c.name }}</b></td><td>{{ c.students }}</td><td><div class="meter-inline"><div class="meter"><span style="width:{{ c.active_pct }}%"></span></div><span>{{ c.active_pct }}%</span></div></td><td><b>{{ c.pages }}</b></td><td>{{ c.approved }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="muted">Ma’lumot yo‘q</td></tr>{% endfor %}</tbody>
       </table></div>
     </section>
   </div>
+
+  {% if not scope.tutor %}
+  <section class="card">
+    <div class="card-head"><div><h3>🧑‍🏫 Tyutorlar kesimida</h3><div class="muted small">Biriktirilgan talabalar faolligi va sahifalarni tekshirish holati</div></div></div>
+    <div class="table-scroll"><table class="data-table">
+      <thead><tr><th>Tyutor</th><th>Talaba</th><th>Faol</th><th>Sahifa</th><th style="width:26%">Tekshirilgan</th><th title="Tekshirilmagan sahifalar">⏳ Kutmoqda</th></tr></thead>
+      <tbody>
+        {% for t in st.tutors %}
+        <tr><td><b>{{ t.name }}</b><div class="muted tiny">{{ t.faculty }}</div></td><td>{{ t.students }}</td><td>{{ t.active }} <span class="muted tiny">({{ t.active_pct }}%)</span></td><td><b>{{ t.pages }}</b></td>
+          <td>{% if t.pages %}<div class="meter-inline" tabindex="0" data-tip="{{ t.name }}&#10;✅ {{ t.approved }} · ⏳ {{ t.pending }} · ❌ {{ t.rejected }}"><span class="sbar sm"><i class="ok" style="width:{{ t.w_ok|stringformat:'.2f' }}%"></i><i class="wait" style="width:{{ t.w_wait|stringformat:'.2f' }}%"></i><i class="no" style="width:{{ t.w_no|stringformat:'.2f' }}%"></i></span><span>{{ t.reviewed_pct }}%</span></div>{% else %}<span class="muted tiny">sahifa yo‘q</span>{% endif %}</td>
+          <td>{% if t.pending %}<b>{{ t.pending }}</b>{% else %}<span class="muted">0</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="6" class="muted">Tyutorlar yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  {# ---------------- Talabalar ---------------- #}
+  <section class="card" id="talabalar" data-students>
+    <div class="card-head">
+      <div><h3>👨‍🎓 Talabalar</h3><div class="muted small">{% if st.students|length > student_rows %}Eng faol {{ student_rows }} nafari ko‘rsatilgan · to‘liq ro‘yxat Excel’da{% else %}Sahifalar soni bo‘yicha tartiblangan · nomni bossangiz — sahifalarini ko‘rasiz{% endif %}</div></div>
+      <div class="spacer"></div>
+      <input type="search" class="input stu-search" placeholder="Ism, login yoki guruh" aria-label="Talabani qidirish">
+    </div>
+    <div class="chips" role="group" aria-label="Saralash">
+      <button type="button" class="chip active" data-student-filter="all">Hammasi · {{ k.students }}</button>
+      <button type="button" class="chip" data-student-filter="inactive">📭 Boshlamaganlar · {{ k.inactive }}</button>
+      <button type="button" class="chip" data-student-filter="rejected">❌ Rad etilgani bor · {{ k.with_rejected }}</button>
+      <button type="button" class="chip" data-student-filter="pending">⏳ Tekshirilmagani bor · {{ k.with_pending }}</button>
+      <button type="button" class="chip" data-student-filter="notg">✈️ Telegram’siz · {{ k.no_tg }}</button>
+      <span class="muted small stu-count" aria-live="polite"></span>
+    </div>
+    <div class="table-scroll stu-scroll"><table class="data-table stu-table">
+      <thead><tr><th>#</th><th>Talaba</th>{% if scope.dimension == "faculty" %}<th class="hide-sm">Fakultet</th>{% endif %}{% if not scope.tutor %}<th class="hide-sm">Tyutor</th>{% endif %}<th>Sahifa</th><th class="hide-sm">Yo‘n.</th><th>Holati</th><th class="hide-sm">Oxirgi faollik</th></tr></thead>
+      <tbody>
+        {% for s in students_shown %}
+        <tr data-n="{{ s.n }}" data-rej="{{ s.rejected }}" data-pend="{{ s.pending }}" data-tg="{% if s.telegram__is_subscribed %}1{% else %}0{% endif %}" data-q="{{ s.full_name|lower }} {{ s.group|lower }} {{ s.username|lower }}">
+          <td class="muted">{{ forloop.counter }}</td>
+          <td><a href="{% url 'review:student' s.id %}?year={{ scope.year.pk }}"><b>{{ s.full_name }}</b></a><div class="muted tiny">{{ s.course_label }}{% if s.group %} · {{ s.group }}{% endif %}{% if not s.telegram__is_subscribed %} · ✈️ Telegram’siz{% endif %}</div></td>
+          {% if scope.dimension == "faculty" %}<td class="small hide-sm">{{ s.faculty_short|default:"—" }}</td>{% endif %}
+          {% if not scope.tutor %}<td class="small hide-sm">{{ s.tutor|default:"—" }}</td>{% endif %}
+          <td><b>{{ s.n }}</b></td>
+          <td class="hide-sm">{{ s.dirs }}</td>
+          <td class="status-cell"><div>{% if s.n %}{% if s.approved %}<span class="st st-ok">✅ {{ s.approved }}</span>{% endif %}{% if s.pending %}<span class="st st-wait">⏳ {{ s.pending }}</span>{% endif %}{% if s.rejected %}<span class="st st-no">❌ {{ s.rejected }}</span>{% endif %}{% else %}<span class="muted small">hujjat yo‘q</span>{% endif %}</div></td>
+          <td class="small hide-sm muted">{% if s.last %}{{ s.last|timesince }} oldin{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="8" class="muted center" style="padding:2rem">Talabalar yo‘q.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="muted center stu-empty" hidden style="padding:1.5rem">Bu saralash bo‘yicha talaba yo‘q.</p>
+    </div>
+  </section>
 </div>
 {% endwith %}
 <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
