@@ -1,7 +1,7 @@
 # VPS (Ubuntu) uchun systemd xizmati: /etc/systemd/system/faollik.service
 # Bot alohida xizmat talab qilmaydi — webhook orqali shu sayt ichida ishlaydi.
 [Unit]
-Description=Faollik platformasi (Django + Telegram bot webhook)
+Description=IjtimoiyFaollik platformasi (Django + Telegram bot webhook)
 After=network.target
 
 [Service]

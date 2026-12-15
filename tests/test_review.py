@@ -29,7 +29,7 @@ def footer_text(section):
 
 
 @override_settings(MEDIA_ROOT=tp.MEDIA, TELEGRAM_BOT_TOKEN="x", TELEGRAM_BOT_USERNAME="test_bot",
-                   TELEGRAM_RECHECK_SECONDS=0, SITE_URL="https://faollik.uz")
+                   TELEGRAM_RECHECK_SECONDS=0, SITE_URL="https://ijtimoiyfaollik.uz")
 class ReviewTests(TestCase):
     setUp_base = P.setUp
     link_via_bot = P.link_via_bot
@@ -77,7 +77,7 @@ class ReviewTests(TestCase):
         self.assertTrue(u.is_dean and u.must_change_password)
         self.assertEqual(u.managed_faculty, self.fac)
         self.assertTrue(re.search(r"\d", dean.password) and len(dean.password) == 10)
-        wb = load_workbook(io.BytesIO(credentials_xlsx([dean], "https://faollik.uz/accounts/login/")))
+        wb = load_workbook(io.BytesIO(credentials_xlsx([dean], "https://ijtimoiyfaollik.uz/accounts/login/")))
         rows = [[c.value for c in r] for r in wb.active.iter_rows(min_row=6)]
         self.assertEqual(rows[0][5:7], [dean.username, dean.password])
         # staff hisoblar statistikada talaba sifatida sanalmaydi
@@ -160,7 +160,7 @@ class ReviewTests(TestCase):
         qs = Entry.objects.filter(user=self.user).select_related("year", "reviewed_by", "direction", "user")
         doc = Document(io.BytesIO(build_docx(qs)))
         self.assertIn(code, footer_text(doc.sections[0]))
-        self.assertIn("https://faollik.uz/tekshirish/", footer_text(doc.sections[0]))
+        self.assertIn("https://ijtimoiyfaollik.uz/tekshirish/", footer_text(doc.sections[0]))
         self.assertIn("TASDIQLANMAGAN", footer_text(doc.sections[1]))
         self.assertNotIn(code, footer_text(doc.sections[1]))
         self.assertTrue(build_pdf_direct(qs).startswith(b"%PDF"))

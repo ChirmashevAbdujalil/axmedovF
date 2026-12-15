@@ -237,7 +237,7 @@ def build_pdf_direct(entries, title="Ijtimoiy faollik hisoboti"):
     buf = io.BytesIO()
     doc = BaseDocTemplate(
         buf, pagesize=A4, leftMargin=3 * cm, rightMargin=1.5 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-        title=title, author="Faollik platformasi",
+        title=title, author="IjtimoiyFaollik platformasi",
     )
     # Ichki chekinishsiz ramka — Word'dagi hoshiyalar bilan aynan bir xil matn kengligi
     frame = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height,

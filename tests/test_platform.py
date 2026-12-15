@@ -236,7 +236,7 @@ class PlatformTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=MEDIA, TELEGRAM_BOT_TOKEN="x", TELEGRAM_BOT_USERNAME="test_bot",
-                   TELEGRAM_WEBHOOK_SECRET="s3cret", SITE_URL="https://faollik.uz")
+                   TELEGRAM_WEBHOOK_SECRET="s3cret", SITE_URL="https://ijtimoiyfaollik.uz")
 class HostingTests(TestCase):
     """Hostingga joylash: webhook (bot sayt ichida), PDF zaxira generatori, bot holati sahifasi."""
 
@@ -262,7 +262,7 @@ class HostingTests(TestCase):
         from tg.services import webhook_enabled, webhook_url
 
         self.assertTrue(webhook_enabled())
-        self.assertEqual(webhook_url(), "https://faollik.uz/telegram/webhook/s3cret/")
+        self.assertEqual(webhook_url(), "https://ijtimoiyfaollik.uz/telegram/webhook/s3cret/")
         with override_settings(SITE_URL="http://127.0.0.1:8000"):
             self.assertFalse(webhook_enabled())
         with override_settings(TELEGRAM_MODE="polling"):

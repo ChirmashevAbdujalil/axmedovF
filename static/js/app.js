@@ -1,4 +1,4 @@
-/* Faollik platformasi — interaktiv qismlar (kutubxonasiz) */
+/* IjtimoiyFaollik platformasi — interaktiv qismlar (kutubxonasiz) */
 (function () {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);

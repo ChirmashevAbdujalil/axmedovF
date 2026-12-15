@@ -167,7 +167,7 @@ SOFFICE_BIN = env("SOFFICE_BIN", "soffice")
 # PDF dvigateli: auto (LibreOffice bo'lsa u, bo'lmasa sof Python), libreoffice, reportlab
 PDF_ENGINE = env("PDF_ENGINE", "auto")
 
-SITE_NAME = env("SITE_NAME", "Faollik.uz")
+SITE_NAME = env("SITE_NAME", "IjtimoiyFaollik.uz")
 
 # --- Terminalsiz hostinglar uchun: sayt ishga tushganda avtomatik sozlash (config/bootstrap.py)
 AUTO_MIGRATE = env_bool("AUTO_MIGRATE", False)

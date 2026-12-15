@@ -411,7 +411,7 @@ def build_docx(entries, core_title="Ijtimoiy faollik hisoboti"):
     """Entry'lar ro'yxatidan .docx baytlarini qaytaradi."""
     doc = _new_document()
     doc.core_properties.title = core_title
-    doc.core_properties.author = "Faollik platformasi"
+    doc.core_properties.author = "IjtimoiyFaollik platformasi"
     entries = list(entries)
     if not entries:
         _run(_para(doc, WD_ALIGN_PARAGRAPH.CENTER), "Hali hujjat qo‘shilmagan.", italic=True)

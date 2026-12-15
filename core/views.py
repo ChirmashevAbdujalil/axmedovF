@@ -86,7 +86,7 @@ def manifest(request):
     data = {
         "id": "/",
         "name": f"{settings.SITE_NAME} — Ijtimoiy faollik indeksi",
-        "short_name": settings.SITE_NAME[:12],
+        "short_name": settings.SITE_NAME.split(".")[0][:15],
         "description": "Ijtimoiy faollik indeksi tanloviga hujjatlarni bepul shakllantirish platformasi.",
         "lang": "uz",
         "start_url": reverse("core:dashboard") + "?source=pwa",

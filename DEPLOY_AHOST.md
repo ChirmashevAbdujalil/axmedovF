@@ -47,7 +47,7 @@ cPanel → **Setup Python App** → **Create Application**:
 |---|---|
 | Python version | Eng yangisini tanlang (3.10 va undan yuqorisi tavsiya etiladi; 3.8 ham ishlaydi) |
 | Application root | `faollik` |
-| Application URL | domeningiz (masalan `faollik.uz`) |
+| Application URL | domeningiz (masalan `ijtimoiyfaollik.uz`) |
 | Application startup file | `passenger_wsgi.py` |
 | Application Entry point | `application` |
 
@@ -60,9 +60,9 @@ File Manager'da `faollik/` papkasida **`.env`** nomli yangi fayl yarating va quy
 ```
 DJANGO_SECRET_KEY=bu-yerga-50-belgili-tasodifiy-satr
 DJANGO_DEBUG=False
-DJANGO_ALLOWED_HOSTS=faollik.uz,www.faollik.uz
-DJANGO_CSRF_TRUSTED_ORIGINS=https://faollik.uz,https://www.faollik.uz
-SITE_URL=https://faollik.uz
+DJANGO_ALLOWED_HOSTS=ijtimoiyfaollik.uz,www.ijtimoiyfaollik.uz
+DJANGO_CSRF_TRUSTED_ORIGINS=https://ijtimoiyfaollik.uz,https://www.ijtimoiyfaollik.uz
+SITE_URL=https://ijtimoiyfaollik.uz
 
 TELEGRAM_BOT_TOKEN=BotFather-bergan-token
 TELEGRAM_BOT_USERNAME=IjtimoiyProBot
@@ -91,8 +91,8 @@ ADMIN_PASSWORD=Kuchli-Parol-2026
 ### 6. Ishga tushirish
 
 1. **Restart** tugmasini bosing.
-2. `https://faollik.uz` ni oching. Birinchi ochilish 10–20 soniya davom etishi mumkin, chunki shu payt baza yaratiladi.
-3. `https://faollik.uz/admin` sahifasiga `.env` dagi `ADMIN_USERNAME` va `ADMIN_PASSWORD` bilan kiring.
+2. `https://ijtimoiyfaollik.uz` ni oching. Birinchi ochilish 10–20 soniya davom etishi mumkin, chunki shu payt baza yaratiladi.
+3. `https://ijtimoiyfaollik.uz/admin` sahifasiga `.env` dagi `ADMIN_USERNAME` va `ADMIN_PASSWORD` bilan kiring.
 4. Saytning chap menyusidagi **🤖 Bot holati** sahifasini oching:
    - "Webhook — bot sayt ichida ishlaydi" yozuvi va ✅ **to'g'ri** belgisi chiqishi kerak;
    - chiqmasa, **"Webhookni o'rnatish"** tugmasini bosing.
@@ -176,10 +176,10 @@ sudo cp deploy/nginx-faollik.conf /etc/nginx/sites-available/faollik && sudo ln 
 ```
 
 ```bash
-sudo certbot --nginx -d faollik.uz -d www.faollik.uz
+sudo certbot --nginx -d ijtimoiyfaollik.uz -d www.ijtimoiyfaollik.uz
 ```
 
-`deploy/` fayllaridagi `faollik.uz` ni o'z domeningizga almashtiring.
+`deploy/` fayllaridagi `ijtimoiyfaollik.uz` ni o'z domeningizga almashtiring.
 
 Server qayta yuklansa, `systemd` saytni o'zi ishga tushiradi va bot ham u bilan birga ishlaydi.
 

@@ -1,4 +1,4 @@
-# 🎓 Faollik.uz — Ijtimoiy faollik indeksi platformasi
+# 🎓 IjtimoiyFaollik.uz — Ijtimoiy faollik indeksi platformasi
 
 Bu platforma talabalarga o'quv yili oxiridagi **“Ijtimoiy faollik indeksi — Grantni qayta taqsimlash”** tanloviga hujjat tayyorlashda yordam beradi. Platforma **to'liq bepul**.
 
