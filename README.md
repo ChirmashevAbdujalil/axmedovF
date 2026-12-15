@@ -118,6 +118,22 @@ Hujjat namunaviy faylga mos keladi:
 - **Imzolar** bloki ikki sahifaga bo'linib ketmaydi.
 - PDF LibreOffice orqali yaratiladi, shuning uchun Word'dagi ko'rinish aynan saqlanadi.
 
+## 🧭 Boshqaruv paneli (bosh admin)
+
+Superuser saytga kirganda to‘g‘ridan-to‘g‘ri **Boshqaruv paneli** (`/boshqaruv/`) ochiladi — Django admin'ga kirmasdan hamma narsani shu yerdan boshqarish mumkin:
+
+| Bo‘lim | Imkoniyatlar |
+|---|---|
+| **Umumiy ko‘rinish** | **Tasdiqlash muddati** (boshlanish/tugash, “Hozirdan boshlash”, “Hozir yakunlash”, “Muddatni olib tashlash”, tezkor sanalar), ko‘rsatkichlar, tizim tayyorligi ro‘yxati, so‘nggi talabalar va qarorlar |
+| **O‘quv yillari** | qo‘shish/tahrirlash, faol va standart yilni bir bosishda almashtirish |
+| **Yo‘nalishlar** | qo‘shish/tahrirlash, ↑↓ tartib, faol/nofaol |
+| **Fakultetlar va dekanlar** | imzo uchun ismlar, dekan logini yaratish yoki parolini yangilash, hamma dekanlarga Excel |
+| **Tyutorlar** | qidiruv va filtr, qo‘shish/tahrirlash, login yaratish, parolni yangilash, loginsizlarga Excel |
+| **Foydalanuvchilar** | rol bo‘yicha ko‘rish, tahrirlash (rol, fakultet, tyutor), bloklash, unutilgan parolni tiklash |
+| **Telegram kanallar** | majburiy obuna kanallari, bot adminligini tekshirish |
+
+Faol/standart almashtirgichlar sahifa yangilanmasdan saqlanadi. Hujjati bor yozuvlarni o‘chirib bo‘lmaydi (ma’lumot yo‘qolmasligi uchun) — ularni “faol emas” qiling. Kamdan-kam kerak bo‘ladigan sozlamalar uchun “Kengaytirilgan admin” (Django admin) ham saqlangan.
+
 ## 🚀 Serverga joylash (ahost.uz)
 
 Bosqichma-bosqich qo'llanma: **[DEPLOY_AHOST.md](DEPLOY_AHOST.md)**. U oddiy cPanel hostingni ham, VPS'ni ham qamrab oladi.

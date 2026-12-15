@@ -16,7 +16,17 @@
       <a href="{% url 'accounts:profile' %}" class="{% if url == 'accounts:profile' %}active{% endif %}"><span class="ico">👤</span> Profil</a>
       <a href="{% url 'tg:gate' %}" class="{% if url == 'tg:gate' %}active{% endif %}"><span class="ico">✈️</span> Telegram obuna</a>
       {% else %}
-      <div class="nav-label">{% if user.is_tutor %}Tyutor{% elif user.is_dean %}Dekanat{% else %}Boshqaruv{% endif %}</div>
+      {% if user.is_superuser %}
+      <div class="nav-label">Boshqaruv paneli</div>
+      <a href="{% url 'control:home' %}" class="{% if section == 'home' %}active{% endif %}"><span class="ico">🧭</span> Umumiy ko‘rinish</a>
+      <a href="{% url 'control:years' %}" class="{% if section == 'years' %}active{% endif %}"><span class="ico">🗓</span> O‘quv yillari va muddat</a>
+      <a href="{% url 'control:directions' %}" class="{% if section == 'directions' %}active{% endif %}"><span class="ico">🧩</span> Yo‘nalishlar</a>
+      <a href="{% url 'control:faculties' %}" class="{% if section == 'faculties' %}active{% endif %}"><span class="ico">🏛</span> Fakultetlar va dekanlar</a>
+      <a href="{% url 'control:tutors' %}" class="{% if section == 'tutors' %}active{% endif %}"><span class="ico">🧑‍🏫</span> Tyutorlar</a>
+      <a href="{% url 'control:users' %}" class="{% if section == 'users' %}active{% endif %}"><span class="ico">👥</span> Foydalanuvchilar</a>
+      <a href="{% url 'control:channels' %}" class="{% if section == 'channels' %}active{% endif %}"><span class="ico">📣</span> Telegram kanallar</a>
+      {% endif %}
+      <div class="nav-label">{% if user.is_tutor %}Tyutor{% elif user.is_dean %}Dekanat{% else %}Kuzatuv{% endif %}</div>
       {% if user.is_reviewer_area %}
       <a href="{% url 'review:home' %}" class="{% if url == 'review:home' %}active{% endif %}"><span class="ico">{% if user.is_dean %}🏛{% else %}✅{% endif %}</span> {% if user.is_tutor %}Talabalarim (tekshiruv){% elif user.is_dean %}Fakultet talabalari{% else %}Talabalar tekshiruvi{% endif %}</a>
       {% endif %}
@@ -25,7 +35,7 @@
       {% endif %}
       {% if user.is_staff %}
       <a href="{% url 'tg:setup' %}" class="{% if url == 'tg:setup' %}active{% endif %}"><span class="ico">🤖</span> Bot holati</a>
-      <a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> Admin panel</a>
+      <a href="{% url 'admin:index' %}"><span class="ico">⚙️</span> {% if user.is_superuser %}Kengaytirilgan admin{% else %}Admin panel{% endif %}</a>
       {% endif %}
       <a href="{% url 'review:verify' %}" target="_blank"><span class="ico">🔎</span> Hujjatni tekshirish</a>
       <div class="nav-label">Akkaunt</div>

@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn btn-light btn-sm" href="?{{ params }}&page={{ page.previous_page_number }}">‹ Oldingi</a>{% endif %}
+  <span class="muted small">{{ page.number }} / {{ page.paginator.num_pages }} · jami {{ page.paginator.count }}</span>
+  {% if page.has_next %}<a class="btn btn-light btn-sm" href="?{{ params }}&page={{ page.next_page_number }}">Keyingi ›</a>{% endif %}
+</div>
+{% endif %}

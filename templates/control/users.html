@@ -1,0 +1,41 @@
+{% extends "control/_base.html" %}
+{% block title %}Foydalanuvchilar{% endblock %}
+{% block page_title %}👥 Foydalanuvchilar{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="role-tabs">
+    <a href="?" class="{% if not request.GET.role %}active{% endif %}">Hammasi</a>
+    <a href="?role=student" class="{% if request.GET.role == 'student' %}active{% endif %}">👨‍🎓 Talabalar <b>{{ counts.student|default:0 }}</b></a>
+    <a href="?role=tutor" class="{% if request.GET.role == 'tutor' %}active{% endif %}">🧑‍🏫 Tyutorlar <b>{{ counts.tutor|default:0 }}</b></a>
+    <a href="?role=dean" class="{% if request.GET.role == 'dean' %}active{% endif %}">🏛 Dekanlar <b>{{ counts.dean|default:0 }}</b></a>
+    <a href="?role=admin" class="{% if request.GET.role == 'admin' %}active{% endif %}">⚙️ Adminlar</a>
+  </div>
+  <form method="get" class="card filters">
+    <input type="hidden" name="role" value="{{ request.GET.role }}">
+    <label>Qidirish<input type="search" name="q" value="{{ q }}" class="input" placeholder="Login, ism, familiya, telefon, guruh"></label>
+    <label>Fakultet<select name="faculty" class="select" data-autosubmit><option value="">Barchasi</option>{% for f in faculties %}<option value="{{ f.pk }}" {% if request.GET.faculty == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
+    <label>Holat<select name="active" class="select" data-autosubmit><option value="">Hammasi</option><option value="0" {% if request.GET.active == "0" %}selected{% endif %}>🚫 Bloklanganlar</option></select></label>
+    <noscript><button class="btn btn-primary">Ko‘rsatish</button></noscript>
+  </form>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th>Foydalanuvchi</th><th>Rol</th><th class="hide-sm">Fakultet / tyutor</th><th class="hide-sm">Sahifa</th><th class="c" title="Bloklash uchun o‘chiring">Faol</th><th></th></tr></thead>
+    <tbody>
+    {% for u in page %}
+      <tr>
+        <td>{% if u.is_superuser %}<b>{{ u.first_name|default:u.username }} {{ u.last_name }}</b>{% else %}<a href="{% url 'control:user_edit' u.pk %}"><b>{{ u.last_name }} {{ u.first_name }}</b></a>{% endif %}<div class="muted tiny">@{{ u.username }}{% if u.phone %} · {{ u.phone }}{% endif %} · {{ u.date_joined|date:"d.m.Y" }}</div></td>
+        <td>{% if u.is_superuser %}<span class="badge">⚙️ Bosh admin</span>{% elif u.role == "tutor" %}<span class="badge success">Tyutor</span>{% elif u.role == "dean" %}<span class="badge warning">Dekan</span>{% else %}<span class="badge gray">Talaba{% if u.course %} · {{ u.get_course_display }}{% endif %}</span>{% endif %}</td>
+        <td class="hide-sm small">{% if u.role == "dean" %}{{ u.managed_faculty.name|default:"—" }}{% else %}{{ u.faculty.name|default:"—" }}{% if u.tutor %}<div class="muted tiny">tyutor: {{ u.tutor.last_name }} {{ u.tutor.first_name }}</div>{% endif %}{% endif %}</td>
+        <td class="hide-sm">{% if u.role == "student" and not u.is_superuser %}{% if u.entry_n %}<a href="{% url 'review:student' u.pk %}">{{ u.entry_n }}</a>{% else %}0{% endif %}{% else %}—{% endif %}</td>
+        <td class="c">{% if u.is_superuser %}—{% else %}{% include "control/_switch.html" with kind="user" obj=u field="is_active" value=u.is_active label="Faol (o‘chirilsa — kira olmaydi)" %}{% endif %}</td>
+        <td class="actions">{% if not u.is_superuser %}
+          <a href="{% url 'control:user_edit' u.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:user_password' u.pk %}" data-confirm="{{ u.username }} uchun yangi vaqtinchalik parol yaratilsinmi? Eski parol ishlamay qoladi.">{% csrf_token %}<button class="btn btn-light btn-sm" title="Parolni tiklash">🔑</button></form>
+        {% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="muted center" style="padding:2rem">Foydalanuvchi topilmadi.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include "control/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "control/_base.html" %}
+{% block title %}Boshqaruv paneli{% endblock %}
+{% block page_title %}🧭 Boshqaruv paneli{% endblock %}
+{% block top_actions %}
+{% if years|length > 1 %}
+<form method="get" class="ctl-year-pick"><select name="year" class="select" data-autosubmit aria-label="O‘quv yili">{% for y in years %}<option value="{{ y.pk }}" {% if y == year %}selected{% endif %}>{{ y.name }}{% if y.is_default %} (standart){% endif %}</option>{% endfor %}</select></form>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="stack">
+
+{% if not year %}
+  <div class="alert warning"><span>🗓</span><div><b>O‘quv yili hali qo‘shilmagan.</b> Talabalar hujjat qo‘shishi va tasdiqlash muddatini belgilash uchun avval o‘quv yilini yarating. <a href="{% url 'control:year_add' %}"><b>O‘quv yili qo‘shish →</b></a></div></div>
+{% else %}
+  {# ---------------- Tasdiqlash muddati ---------------- #}
+  {% with st=year.review_state %}
+  <section class="card period-card st-{{ st }}" id="muddat">
+    <div class="period-head">
+      <div>
+        <div class="muted small">Tyutor tasdiqlashi · {{ year.name }}</div>
+        <h2>
+          {% if st == "not_set" %}🗓 Muddat belgilanmagan
+          {% elif st == "scheduled" %}⏳ Boshlanishiga <span data-countdown="{{ year.review_starts_at|date:'c' }}">{{ year.review_starts_at|timeuntil }}</span> qoldi
+          {% elif st == "open" %}✅ Tasdiqlash davom etmoqda
+          {% else %}🔒 Tasdiqlash yakunlangan{% endif %}
+        </h2>
+        <p class="muted small" style="margin:.2rem 0 0">
+          {% if st == "not_set" %}Talabalarga tasdiqlash haqida hech narsa ko‘rinmaydi, tyutorlar faqat sahifalarni ko‘ra oladi.
+          {% elif st == "scheduled" %}{{ year.review_starts_at|date:"d.m.Y, H:i" }} gacha talabalarga hech narsa ko‘rinmaydi, tyutor tugmalari o‘chiq.
+          {% elif st == "open" %}Tyutorlar tasdiqlaydi yoki rad etadi, talabalar natija va izohni ko‘radi.{% if year.review_ends_at %} Yakunlanadi: <b>{{ year.review_ends_at|date:"d.m.Y, H:i" }}</b> (<span data-countdown="{{ year.review_ends_at|date:'c' }}">{{ year.review_ends_at|timeuntil }}</span> qoldi).{% else %} Tugash sanasi belgilanmagan.{% endif %}
+          {% else %}{{ year.review_ends_at|date:"d.m.Y, H:i" }} da yakunlangan. Qarorlarni endi o‘zgartirib bo‘lmaydi, tasdiqlangan hujjatlar kodi amal qiladi.{% endif %}
+        </p>
+      </div>
+      <span class="period-badge">{% if st == "not_set" %}Belgilanmagan{% elif st == "scheduled" %}Rejalashtirilgan{% elif st == "open" %}Ochiq{% else %}Yopiq{% endif %}</span>
+    </div>
+
+    <ol class="timeline">
+      <li class="{% if st == 'not_set' %}next{% else %}done{% endif %}"><b>Hujjat yig‘ish</b><span>talabalar sahifa qo‘shadi</span></li>
+      <li class="{% if st == 'open' or st == 'closed' %}done{% elif st == 'scheduled' %}next{% endif %}"><b>Boshlanish</b><span>{{ year.review_starts_at|date:"d.m.Y H:i"|default:"—" }}</span></li>
+      <li class="{% if st == 'closed' %}done{% elif st == 'open' %}next{% endif %}"><b>Tugash</b><span>{{ year.review_ends_at|date:"d.m.Y H:i"|default:"muddatsiz" }}</span></li>
+    </ol>
+
+    <form method="post" action="{% url 'control:period' year.pk %}" class="period-form">
+      {% csrf_token %}
+      <div class="period-fields">
+        {% include "partials/field.html" with field=period_form.review_starts_at %}
+        {% include "partials/field.html" with field=period_form.review_ends_at %}
+      </div>
+      <div class="row period-quick">
+        <span class="muted small">Tezkor:</span>
+        <button type="button" class="chip-btn" data-set-start="0">Hozir</button>
+        <button type="button" class="chip-btn" data-set-start="1">Ertaga 09:00</button>
+        <button type="button" class="chip-btn" data-set-end="7">+1 hafta</button>
+        <button type="button" class="chip-btn" data-set-end="14">+2 hafta</button>
+        <button type="button" class="chip-btn" data-set-end="30">+1 oy</button>
+        <button type="button" class="chip-btn" data-set-end="">Tugashsiz</button>
+      </div>
+      <div class="row" style="margin-top:1rem">
+        <button class="btn btn-primary" name="action" value="save">💾 Muddatni saqlash</button>
+        {% if st == "not_set" or st == "scheduled" or st == "closed" %}
+        <button class="btn btn-success" name="action" value="start_now" formnovalidate data-confirm-click="Tasdiqlash HOZIRDAN boshlansinmi? Talabalar natijalarni ko‘ra boshlaydi.">▶ Hozirdan boshlash</button>
+        {% endif %}
+        {% if st == "open" %}
+        <button class="btn btn-danger" name="action" value="end_now" formnovalidate data-confirm-click="Tasdiqlash HOZIR yakunlansinmi? Tyutorlar boshqa qaror qabul qila olmaydi.">⏹ Hozir yakunlash</button>
+        {% endif %}
+        {% if st != "not_set" %}
+        <button class="btn btn-ghost" name="action" value="clear" formnovalidate data-confirm-click="Muddat butunlay olib tashlansinmi? Talabalarga tasdiqlash belgilari yana ko‘rinmay qoladi (qarorlar o‘chmaydi).">✕ Muddatni olib tashlash</button>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+  {% endwith %}
+
+  {# ---------------- Ko'rsatkichlar ---------------- #}
+  <div class="grid grid-4 kpis">
+    <a class="card kpi kpi-link" href="{% url 'control:users' %}?role=student"><div class="kpi-lbl">👨‍🎓 Talabalar</div><div class="kpi-val">{{ stats.students }}</div><div class="kpi-sub">{{ stats.active_students }} tasi hujjat qo‘shgan · {{ stats.linked }} Telegramda</div></a>
+    <a class="card kpi kpi-link" href="{% url 'review:home' %}?year={{ year.pk }}"><div class="kpi-lbl">📄 Sahifalar</div><div class="kpi-val">{{ stats.entries }}</div><div class="kpi-sub">✅ {{ stats.approved }} · ⏳ {{ stats.pending }} · ❌ {{ stats.rejected }}</div><div class="progress" style="margin-top:.5rem"><span style="width:{{ stats.approved_pct }}%"></span></div></a>
+    <a class="card kpi kpi-link" href="{% url 'control:tutors' %}"><div class="kpi-lbl">🧑‍🏫 Tyutorlar</div><div class="kpi-val">{{ stats.tutors_login }}<small>/{{ stats.tutors }}</small></div><div class="kpi-sub">tasida login bor</div></a>
+    <a class="card kpi kpi-link" href="{% url 'control:faculties' %}"><div class="kpi-lbl">🏛 Dekanlar</div><div class="kpi-val">{{ stats.deans_login }}<small>/{{ stats.faculties }}</small></div><div class="kpi-sub">fakultetda dekan logini bor</div></a>
+  </div>
+{% endif %}
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><h3>🚦 Tizim tayyorligi</h3><div class="spacer"></div><span class="badge">{{ checklist_done }}/{{ checklist|length }}</span></div>
+      <ul class="checklist">
+        {% for label, done, link in checklist %}
+        <li class="{% if done %}done{% endif %}"><a href="{% if link|first == '#' %}{{ link }}{% else %}{% url link %}{% endif %}"><span class="dot">{% if done %}✓{% endif %}</span><span class="t">{{ label }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⚡ Tezkor amallar</h3>
+      <div class="quick-grid">
+        <a href="{% url 'control:tutor_add' %}" class="quick"><span>➕</span>Tyutor qo‘shish</a>
+        <form method="post" action="{% url 'control:tutors_bulk' %}" data-confirm="Logini yo‘q barcha faol tyutorlarga login-parol yaratilib, Excel fayl yuklab olinsinmi?">{% csrf_token %}<button class="quick"><span>🔑</span>Tyutorlarga loginlar (Excel)</button></form>
+        <form method="post" action="{% url 'control:deans_bulk' %}" data-confirm="Logini yo‘q fakultetlarga dekan login-paroli yaratilib, Excel fayl yuklab olinsinmi?">{% csrf_token %}<button class="quick"><span>🏛</span>Dekanlarga loginlar (Excel)</button></form>
+        <a href="{% url 'control:direction_add' %}" class="quick"><span>🧩</span>Yo‘nalish qo‘shish</a>
+        <a href="{% url 'control:channel_add' %}" class="quick"><span>📣</span>Kanal qo‘shish</a>
+        <a href="{% url 'stats:index' %}" class="quick"><span>📊</span>Statistika va Excel</a>
+        <a href="{% url 'review:home' %}" class="quick"><span>✅</span>Talabalar tekshiruvi</a>
+        <a href="{% url 'tg:setup' %}" class="quick"><span>🤖</span>Bot holati</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><h3>🆕 Yangi talabalar</h3><div class="spacer"></div><a href="{% url 'control:users' %}?role=student" class="small">Hammasi →</a></div>
+      {% for s in recent_students %}
+        <div class="list-row"><div><b>{{ s.last_name }} {{ s.first_name }}</b><div class="muted tiny">{{ s.faculty.name|default:"fakultet tanlanmagan" }}</div></div><span class="muted tiny">{{ s.date_joined|timesince }} oldin</span></div>
+      {% empty %}<p class="muted small">Hali ro‘yxatdan o‘tgan talaba yo‘q.</p>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>🕘 So‘nggi qarorlar</h3><div class="spacer"></div>{% if year %}<a href="{% url 'review:home' %}?year={{ year.pk }}" class="small">Tekshiruv →</a>{% endif %}</div>
+      {% for e in recent_decisions %}
+        <div class="list-row"><div><span class="st {% if e.is_approved %}st-ok{% else %}st-no{% endif %}">{% if e.is_approved %}✅{% else %}❌{% endif %}</span> <a href="{% url 'review:student' e.user_id %}?year={{ year.pk }}"><b>{{ e.user.last_name }} {{ e.user.first_name }}</b></a><div class="muted tiny">{{ e.title|truncatechars:60 }} · {{ e.reviewed_by.last_name|default:"" }}</div></div><span class="muted tiny">{{ e.reviewed_at|timesince }} oldin</span></div>
+      {% empty %}<p class="muted small">Hali qaror qabul qilinmagan.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

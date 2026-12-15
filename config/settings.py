@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "reports",
     "stats",
     "review",
+    "control",
     "core",
 ]
 

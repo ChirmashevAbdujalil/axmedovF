@@ -1,0 +1,30 @@
+{% extends "control/_base.html" %}
+{% block title %}Telegram kanallar{% endblock %}
+{% block page_title %}📣 Telegram kanallar (majburiy obuna){% endblock %}
+{% block top_actions %}
+<form method="post" action="{% url 'control:channels_check' %}">{% csrf_token %}<button class="btn btn-light" {% if not token_set or not rows %}disabled{% endif %}>🤖 Bot adminligini tekshirish</button></form>
+<a href="{% url 'control:channel_add' %}" class="btn btn-primary">➕ Kanal qo‘shish</a>
+{% endblock %}
+{% block content %}
+<div class="stack">
+  {% if not token_set %}<div class="alert warning"><span>⚠️</span><div><b>Bot tokeni o‘rnatilmagan.</b> <code>.env</code> faylida <code>TELEGRAM_BOT_TOKEN</code> ni yozing — aks holda obunani tekshirib bo‘lmaydi. <a href="{% url 'tg:setup' %}">Bot holati →</a></div></div>{% endif %}
+  <div class="alert info"><span>ℹ️</span><div>Talaba hujjat bo‘limiga kirishi uchun barcha <b>faol</b> kanallarga a’zo bo‘lishi kerak. Bot har bir kanalda <b>administrator</b> bo‘lishi shart. Kanalni vaqtincha majburiy qilmaslik uchun “Faol”ni o‘chiring.</div></div>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th>Kanal</th><th>ID / username</th><th class="hide-sm">Havola</th><th class="c">Faol</th><th></th></tr></thead>
+    <tbody>
+    {% for c in rows %}
+      <tr>
+        <td><a href="{% url 'control:channel_edit' c.pk %}"><b>{{ c.title }}</b></a></td>
+        <td><code class="mono">{{ c.chat_id }}</code></td>
+        <td class="hide-sm small"><a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.url }}</a></td>
+        <td class="c">{% include "control/_switch.html" with kind="channel" obj=c field="is_active" value=c.is_active %}</td>
+        <td class="actions">
+          <a href="{% url 'control:channel_edit' c.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:channel_delete' c.pk %}" data-confirm="“{{ c.title }}” o‘chirilsinmi?">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish">🗑</button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="muted center" style="padding:2rem">Kanal qo‘shilmagan — hozir obuna talab qilinmaydi.</td></tr>{% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endblock %}

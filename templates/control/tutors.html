@@ -1,0 +1,44 @@
+{% extends "control/_base.html" %}
+{% block title %}Tyutorlar{% endblock %}
+{% block page_title %}🧑‍🏫 Tyutorlar{% endblock %}
+{% block top_actions %}
+<form method="post" action="{% url 'control:tutors_bulk' %}" data-confirm="Logini yo‘q barcha faol tyutorlarga{% if request.GET.faculty %} (tanlangan fakultetda){% endif %} login-parol yaratilib, Excel fayl yuklab olinsinmi?">{% csrf_token %}<input type="hidden" name="faculty" value="{{ request.GET.faculty }}"><button class="btn btn-light" {% if not without_login %}disabled{% endif %}>🔑 Loginsizlarga login (Excel){% if without_login %} · {{ without_login }}{% endif %}</button></form>
+<a href="{% url 'control:tutor_add' %}{% if request.GET.faculty %}?faculty={{ request.GET.faculty }}{% endif %}" class="btn btn-primary">➕ Tyutor qo‘shish</a>
+{% endblock %}
+{% block content %}
+<div class="stack">
+  <form method="get" class="card filters">
+    <label>Qidirish<input type="search" name="q" value="{{ q }}" class="input" placeholder="Familiya, ism, telefon, login"></label>
+    <label>Fakultet<select name="faculty" class="select" data-autosubmit><option value="">Barchasi</option>{% for f in faculties %}<option value="{{ f.pk }}" {% if request.GET.faculty == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
+    <label>Login<select name="login" class="select" data-autosubmit><option value="">Hammasi</option><option value="yes" {% if request.GET.login == "yes" %}selected{% endif %}>🔑 Logini bor</option><option value="no" {% if request.GET.login == "no" %}selected{% endif %}>— Logini yo‘q</option></select></label>
+    <noscript><button class="btn btn-primary">Ko‘rsatish</button></noscript>
+  </form>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th>Tyutor</th><th class="hide-sm">Fakultet</th><th>Talabalar</th><th>Login</th><th class="c">Faol</th><th></th></tr></thead>
+    <tbody>
+    {% for t in page %}
+      <tr>
+        <td><a href="{% url 'control:tutor_edit' t.pk %}"><b>{{ t }}</b></a><div class="muted tiny">{{ t.phone|default:"telefon yo‘q" }} · imzo: {{ t.signature }}</div></td>
+        <td class="hide-sm small">{{ t.faculty.name }}</td>
+        <td><a href="{% url 'review:home' %}?tutor={{ t.pk }}">{{ t.student_n }}</a></td>
+        <td>
+          {% if t.user %}
+            <code class="mono">{{ t.user.username }}</code>{% if t.user.must_change_password %}<div class="muted tiny">hali kirmagan</div>{% endif %}
+            <form method="post" action="{% url 'control:tutor_account' t.pk %}" data-confirm="{{ t }} paroli yangilansinmi? Eski parol ishlamay qoladi.">{% csrf_token %}<input type="hidden" name="reset" value="1"><button class="link-btn">🔄 parolni yangilash</button></form>
+          {% else %}
+            <form method="post" action="{% url 'control:tutor_account' t.pk %}">{% csrf_token %}<button class="btn btn-light btn-sm">🔑 Login yaratish</button></form>
+          {% endif %}
+        </td>
+        <td class="c">{% include "control/_switch.html" with kind="tutor" obj=t field="is_active" value=t.is_active %}</td>
+        <td class="actions">
+          <a href="{% url 'control:tutor_edit' t.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:tutor_delete' t.pk %}" data-confirm="“{{ t }}” o‘chirilsinmi?">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish" {% if t.student_n %}disabled{% endif %}>🗑</button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="muted center" style="padding:2rem">Tyutor topilmadi.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include "control/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

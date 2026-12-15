@@ -1,0 +1,31 @@
+{% extends "control/_base.html" %}
+{% block title %}O‘quv yillari{% endblock %}
+{% block page_title %}🗓 O‘quv yillari va tasdiqlash muddati{% endblock %}
+{% block top_actions %}<a href="{% url 'control:year_add' %}" class="btn btn-primary">➕ O‘quv yili qo‘shish</a>{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="alert info"><span>ℹ️</span><div><b>Faol</b> — talabalar shu yilga hujjat qo‘sha oladi. <b>Standart</b> — sayt ochilganda tanlanadigan yil (faqat bittasi). Tasdiqlash muddatini <a href="{% url 'control:home' %}#muddat"><b>umumiy ko‘rinish</b></a> sahifasida yoki yilni tahrirlab belgilang.</div></div>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th>O‘quv yili</th><th>Sahifalar</th><th>Tasdiqlash muddati</th><th class="c">Faol</th><th class="c">Standart</th><th></th></tr></thead>
+    <tbody>
+    {% for y in rows %}
+      <tr>
+        <td><a href="{% url 'control:year_edit' y.pk %}"><b>{{ y.name }}</b></a></td>
+        <td>{{ y.n }}</td>
+        <td>{% with st=y.review_state %}
+          <span class="st {% if st == 'open' %}st-ok{% elif st == 'closed' %}st-no{% else %}st-wait{% endif %}">{% if st == "not_set" %}— belgilanmagan{% elif st == "scheduled" %}⏳ rejalashtirilgan{% elif st == "open" %}✅ ochiq{% else %}🔒 yakunlangan{% endif %}</span>
+          {% if y.review_starts_at %}<div class="muted tiny">{{ y.review_starts_at|date:"d.m.Y H:i" }} → {{ y.review_ends_at|date:"d.m.Y H:i"|default:"muddatsiz" }}</div>{% endif %}
+        {% endwith %}</td>
+        <td class="c">{% include "control/_switch.html" with kind="year" obj=y field="is_active" value=y.is_active %}</td>
+        <td class="c">{% include "control/_switch.html" with kind="year" obj=y field="is_default" value=y.is_default label="Standart" %}</td>
+        <td class="actions">
+          <a href="{% url 'control:home' %}?year={{ y.pk }}#muddat" class="btn btn-light btn-sm">🗓 Muddat</a>
+          <a href="{% url 'control:year_edit' y.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:year_delete' y.pk %}" data-confirm="“{{ y.name }}” o‘chirilsinmi?">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish">🗑</button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="muted center" style="padding:2rem">O‘quv yili yo‘q.</td></tr>{% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endblock %}

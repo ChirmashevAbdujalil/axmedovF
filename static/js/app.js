@@ -429,4 +429,70 @@
     code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
     code.setSelectionRange(pos, pos);
   });
+  /* ================= Boshqaruv paneli ================= */
+  const toast = (text, kind) => {
+    let box = document.querySelector(".toasts");
+    if (!box) { box = document.createElement("div"); box.className = "toasts"; document.body.appendChild(box); }
+    const t = document.createElement("div");
+    t.className = "toast " + (kind || "success");
+    t.innerHTML = `<span>${kind === "error" ? "⛔️" : "✅"}</span><div></div><button type="button" aria-label="Yopish">×</button>`;
+    t.querySelector("div").textContent = text;
+    const close = () => { t.style.opacity = "0"; setTimeout(() => t.remove(), 250); };
+    t.querySelector("button").addEventListener("click", close);
+    setTimeout(close, 4000);
+    box.appendChild(t);
+  };
+
+  // Faol/standart almashtirgichlar — sahifani yangilamasdan
+  document.querySelectorAll("form[data-switch]").forEach((form) => form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector(".switch");
+    btn.classList.add("busy");
+    try {
+      const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch" } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "Saqlab bo‘lmadi");
+      btn.classList.toggle("on", data.value);
+      btn.setAttribute("aria-checked", data.value ? "true" : "false");
+      toast(data.value ? "Yoqildi" : "O‘chirildi");
+      if (data.reload) setTimeout(() => location.reload(), 400);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      btn.classList.remove("busy");
+    }
+  }));
+
+  // Muhim tugmalarni tasdiqlash (bitta formadagi turli amallar uchun)
+  document.querySelectorAll("[data-confirm-click]").forEach((b) => b.addEventListener("click", (e) => {
+    if (!confirm(b.dataset.confirmClick)) e.preventDefault();
+  }));
+
+  // Muddat: tezkor sana tugmalari
+  const pad = (n) => String(n).padStart(2, "0");
+  const toLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const startIn = document.querySelector("#id_review_starts_at");
+  const endIn = document.querySelector("#id_review_ends_at");
+  document.querySelectorAll("[data-set-start]").forEach((b) => b.addEventListener("click", () => {
+    const d = new Date();
+    if (b.dataset.setStart === "1") { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+    startIn.value = toLocal(d);
+    startIn.dispatchEvent(new Event("change"));
+  }));
+  document.querySelectorAll("[data-set-end]").forEach((b) => b.addEventListener("click", () => {
+    if (!b.dataset.setEnd) { endIn.value = ""; return; }
+    const base = startIn.value ? new Date(startIn.value) : new Date();
+    base.setDate(base.getDate() + Number(b.dataset.setEnd));
+    base.setHours(18, 0, 0, 0);
+    endIn.value = toLocal(base);
+  }));
+  if (startIn && endIn) startIn.addEventListener("change", () => { endIn.min = startIn.value; });
+
+  // Login-parolni nusxalash
+  const copy = async (text, el) => {
+    try { await navigator.clipboard.writeText(text); toast("Nusxalandi"); }
+    catch (_) { if (el) { const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r); } }
+  };
+  document.querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", () => copy(el.textContent.trim(), el)));
+  document.querySelectorAll("[data-copy-all]").forEach((b) => b.addEventListener("click", () => copy(b.dataset.copyAll)));
 })();

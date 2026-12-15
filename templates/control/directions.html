@@ -1,0 +1,29 @@
+{% extends "control/_base.html" %}
+{% block title %}Yo‘nalishlar{% endblock %}
+{% block page_title %}🧩 Yo‘nalishlar{% endblock %}
+{% block top_actions %}<a href="{% url 'control:direction_add' %}" class="btn btn-primary">➕ Yo‘nalish qo‘shish</a>{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="alert info"><span>ℹ️</span><div>Talabalar faqat <b>faol</b> yo‘nalishlarga hujjat qo‘sha oladi. Tartibni ↑↓ tugmalari bilan o‘zgartiring — talabalarda ham shu tartibda chiqadi. Hujjati bor yo‘nalishni o‘chirib bo‘lmaydi, uni faol emas qiling.</div></div>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th style="width:84px">Tartib</th><th>Yo‘nalish</th><th>Sahifalar</th><th class="c">Faol</th><th></th></tr></thead>
+    <tbody>
+    {% for d in rows %}
+      <tr>
+        <td class="nowrap">
+          <form method="post" action="{% url 'control:direction_move' d.pk 'up' %}" class="inline">{% csrf_token %}<button class="icon-btn" title="Yuqoriga" {% if forloop.first %}disabled{% endif %}>↑</button></form>
+          <form method="post" action="{% url 'control:direction_move' d.pk 'down' %}" class="inline">{% csrf_token %}<button class="icon-btn" title="Pastga" {% if forloop.last %}disabled{% endif %}>↓</button></form>
+        </td>
+        <td><a href="{% url 'control:direction_edit' d.pk %}"><b>{{ d.icon }} {{ d.name }}</b></a>{% if d.description %}<div class="muted tiny">{{ d.description|truncatechars:110 }}</div>{% endif %}</td>
+        <td>{{ d.n }}</td>
+        <td class="c">{% include "control/_switch.html" with kind="direction" obj=d field="is_active" value=d.is_active %}</td>
+        <td class="actions">
+          <a href="{% url 'control:direction_edit' d.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:direction_delete' d.pk %}" data-confirm="“{{ d.name }}” o‘chirilsinmi?">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish" {% if d.n %}disabled{% endif %}>🗑</button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="muted center" style="padding:2rem">Yo‘nalish yo‘q.</td></tr>{% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endblock %}

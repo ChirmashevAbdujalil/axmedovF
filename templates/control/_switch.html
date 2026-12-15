@@ -1,0 +1,5 @@
+{# Faol/nofaol almashtirgich: JS bo'lsa sahifa yangilanmaydi, bo'lmasa oddiy forma ishlaydi #}
+<form method="post" action="{% url 'control:toggle' kind obj.pk field %}" class="switch-form" data-switch>
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" class="switch{% if value %} on{% endif %}" role="switch" aria-checked="{% if value %}true{% else %}false{% endif %}" title="{{ label|default:'Faol' }}"><span></span></button>
+</form>

@@ -19,7 +19,9 @@ def home(request):
 def dashboard(request):
     user = request.user
     if not user.is_student:
-        # Tyutor, dekan va admin — o'z panellariga
+        # Bosh admin — boshqaruv paneliga; tyutor va dekan — tekshiruv paneliga
+        if user.is_superuser:
+            return redirect("control:home")
         if user.is_reviewer_area:
             return redirect("review:home")
     state = subscription_state(user)

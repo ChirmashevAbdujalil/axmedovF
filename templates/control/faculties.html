@@ -1,0 +1,39 @@
+{% extends "control/_base.html" %}
+{% block title %}Fakultetlar{% endblock %}
+{% block page_title %}🏛 Fakultetlar va dekanlar{% endblock %}
+{% block top_actions %}
+<form method="post" action="{% url 'control:deans_bulk' %}" data-confirm="Logini yo‘q barcha faol fakultetlarga dekan login-paroli yaratilib, Excel fayl yuklab olinsinmi?">{% csrf_token %}<button class="btn btn-light">🔑 Hamma dekanlarga login (Excel)</button></form>
+<a href="{% url 'control:faculty_add' %}" class="btn btn-primary">➕ Fakultet qo‘shish</a>
+{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="alert info"><span>ℹ️</span><div><b>Dekan logini</b> fakultetning barcha talabalari, hujjatlari va statistikasini ko‘radi (tasdiqlay olmaydi). Hujjat pastidagi imzo uchun dekan va o‘rinbosar ismini fakultetni tahrirlab kiriting.</div></div>
+  <div class="card"><div class="table-scroll"><table class="data-table ctl-table">
+    <thead><tr><th>Fakultet</th><th class="hide-sm">Imzo uchun</th><th>Tyutorlar</th><th>Talabalar</th><th>Dekan logini</th><th class="c">Faol</th><th></th></tr></thead>
+    <tbody>
+    {% for f in rows %}
+      <tr>
+        <td><a href="{% url 'control:faculty_edit' f.pk %}"><b>{{ f.name }}</b></a></td>
+        <td class="hide-sm small">{{ f.dean_name|default:"—" }}<div class="muted tiny">o‘rinbosar: {{ f.deputy_dean_name|default:"—" }}</div></td>
+        <td><a href="{% url 'control:tutors' %}?faculty={{ f.pk }}">{{ f.tutor_n }}</a><div class="muted tiny">{{ f.tutor_login_n }} tasida login</div></td>
+        <td><a href="{% url 'control:users' %}?role=student&faculty={{ f.pk }}">{{ f.student_n }}</a></td>
+        <td>
+          {% if f.dean_user %}
+            <code class="mono">{{ f.dean_user.username }}</code>{% if f.dean_user.must_change_password %}<div class="muted tiny">hali kirmagan</div>{% endif %}
+            <form method="post" action="{% url 'control:faculty_account' f.pk %}" data-confirm="{{ f.name }} dekanining paroli yangilansinmi? Eski parol ishlamay qoladi.">{% csrf_token %}<input type="hidden" name="reset" value="1"><button class="link-btn">🔄 parolni yangilash</button></form>
+          {% else %}
+            <form method="post" action="{% url 'control:faculty_account' f.pk %}">{% csrf_token %}<button class="btn btn-light btn-sm">🔑 Login yaratish</button></form>
+          {% endif %}
+        </td>
+        <td class="c">{% include "control/_switch.html" with kind="faculty" obj=f field="is_active" value=f.is_active %}</td>
+        <td class="actions">
+          <a href="{% url 'control:tutor_add' %}?faculty={{ f.pk }}" class="btn btn-light btn-sm" title="Shu fakultetga tyutor qo‘shish">➕ Tyutor</a>
+          <a href="{% url 'control:faculty_edit' f.pk %}" class="btn btn-light btn-sm">✏️</a>
+          <form method="post" action="{% url 'control:faculty_delete' f.pk %}" data-confirm="“{{ f.name }}” o‘chirilsinmi?">{% csrf_token %}<button class="btn btn-danger btn-sm" title="O‘chirish" {% if f.tutor_n or f.student_n %}disabled{% endif %}>🗑</button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="muted center" style="padding:2rem">Fakultet yo‘q.</td></tr>{% endfor %}
+    </tbody>
+  </table></div></div>
+</div>
+{% endblock %}

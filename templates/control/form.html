@@ -1,0 +1,29 @@
+{% extends "control/_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{% if obj.pk %}✏️ {{ title }}: {{ obj }}{% else %}➕ Yangi: {{ title|lower }}{% endif %}{% endblock %}
+{% block top_actions %}<a href="{{ back }}" class="btn btn-light">← Ro‘yxatga qaytish</a>{% endblock %}
+{% block content %}
+<div class="ctl-form-wrap">
+  <form method="post" class="card ctl-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next|default:back }}">
+    {% include "partials/form_errors.html" %}
+    <div class="ctl-fields">
+    {% for field in form %}
+      {% if field.field.widget.input_type == "checkbox" %}
+        <label class="check-row"><span>{{ field }}</span><span><b>{{ field.label }}</b>{% if field.help_text %}<span class="help">{{ field.help_text|safe }}</span>{% endif %}</span></label>
+      {% else %}
+        <div class="{% if field.name == 'description' %}span-2{% endif %}">{% include "partials/field.html" %}</div>
+      {% endif %}
+    {% endfor %}
+    </div>
+    {% if section == "users" and obj.pk %}
+      <div class="alert info small"><span>ℹ️</span><div>Talabaning hujjatlari: <b>{{ entry_n }}</b> ta. Tyutor hisobini <b>Tyutorlar</b> bo‘limida biriktiring, dekanga esa rolni “Dekan” qilib fakultetni tanlang. Parolni tiklash — ro‘yxatdagi 🔑 tugmasi.</div></div>
+    {% endif %}
+    <div class="row" style="margin-top:1rem">
+      <button class="btn btn-primary">💾 Saqlash</button>
+      <a href="{{ back }}" class="btn btn-ghost">Bekor qilish</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
