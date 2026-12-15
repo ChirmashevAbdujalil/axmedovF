@@ -95,6 +95,7 @@ Har kim faqat o‘ziga tegishli doirani ko‘radi — boshqasini so‘rasa ham (
 - **E’tibor talab qiladi:** hali boshlamaganlar, rad etilgan sahifasi borlar, tekshirilmagan sahifasi borlar, Telegram’siz talabalar — bosilganda talabalar jadvali shu bo‘yicha saralanadi.
 - **Talabalar jadvali:** qidiruv, saralash, har bir talabaning sahifalari, holati va oxirgi faolligi.
 - **Excel eksport** (tanlangan filtr bo‘yicha): Umumiy, Fakultetlar, Yo‘nalishlar, Kesim×yo‘nalish, Tyutorlar, Talabalar, Bosqichlar, Dinamika.
+- **Tyutor paneli** (“Talabalarim”) da ham ixcham **📊 Statistikam** bo‘limi bor: haftalik dinamika, “E’tibor talab qiladi” (bosilsa — pastdagi ro‘yxat shu holat bo‘yicha filtrlanadi), faol talabalar va tekshirilgan sahifalar ulushi, guruhlar faolligi va tasdiqlash holati. Faqat tyutorning o‘z talabalari hisoblanadi.
 
 ### 📲 Telefonga o'rnatish (PWA)
 

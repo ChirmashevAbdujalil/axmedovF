@@ -747,8 +747,9 @@ form.inline { display: inline; }
 .is-hist .cc-x span { font-size: .8rem; font-weight: 600; color: var(--text); }
 /* E'tibor talab qiladi */
 .attn { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.attn button { width: 100%; display: flex; align-items: center; gap: .8rem; padding: .7rem .85rem; border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; font: inherit; font-size: .88rem; text-align: left; cursor: pointer; color: var(--text); }
-.attn button:hover { border-color: #c7d2fe; background: var(--primary-50); }
+.attn button, .attn a { width: 100%; display: flex; align-items: center; gap: .8rem; padding: .7rem .85rem; border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; font: inherit; font-size: .88rem; text-align: left; cursor: pointer; color: var(--text); }
+.attn button:hover, .attn a:hover { border-color: #c7d2fe; background: var(--primary-50); }
+.attn a { text-decoration: none; }
 .attn .n { font-size: 1.3rem; font-weight: 800; min-width: 48px; font-variant-numeric: tabular-nums; }
 .attn .go { margin-left: auto; color: var(--muted); }
 /* Talabalar jadvali */
@@ -769,3 +770,8 @@ form.inline { display: inline; }
   .seg-tabs { width: 100%; }
   .seg-tabs button { flex: 1; }
 }
+
+/* Tyutor paneli — ixcham statistika */
+.section-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: space-between; }
+.section-head h2 { margin: 0; font-size: 1.15rem; }
+.tstats-meta { display: grid; gap: .9rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border); }

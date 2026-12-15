@@ -18,6 +18,7 @@ from reports.models import AcademicYear, Entry
 from reports.pages import build_pages
 from reports.pdfgen import build_pdf
 from reports.views import _filename
+from stats.services import build_stats, resolve_scope
 
 from .notify import decision_text, notify
 from .permissions import can_review, students_scope
@@ -103,7 +104,12 @@ def home(request):
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
+    st = None
+    if user.is_tutor and not user.is_superuser and year:
+        # Tyutor paneli uchun ixcham statistika — faqat o'z talabalari (resolve_scope qulflaydi)
+        st = build_stats(resolve_scope(user, {"year": year.pk}))
     return render(request, "review/home.html", {
+        "st": st,
         "years": years, "year": year, "page": page, "summary": summary, "faculties": faculties,
         "tutors": tutors, "courses": User.Course.choices, "q": q, "holat": holat,
         "params": params.urlencode(),

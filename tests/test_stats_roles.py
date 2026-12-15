@@ -117,3 +117,31 @@ class StatsRoleTests(tp.TestCase):
     def test_student_has_no_access(self):
         self.client.login(username="bobur", password="Test12345!")
         self.assertEqual(self.client.get(reverse("stats:index")).status_code, 403)
+
+    def test_tutor_dashboard_has_own_stats_section(self):
+        self.login_tutor(self.tutor)
+        r = self.client.get(reverse("review:home"))
+        self.assertEqual(r.status_code, 200)
+        st = r.context["st"]
+        self.assertIsNotNone(st)
+        self.assertEqual(self.names(r), {"bobur", "aziz"})
+        self.assertEqual(st.kpi["with_rejected"], 1)
+        self.assertEqual(st.kpi["with_pending"], 1)
+        self.assertContains(r, "📊 Statistikam")
+        self.assertContains(r, "holat=rejected#talabalar")
+        self.assertContains(r, 'id="chart-tip"')
+        self.assertEqual({s["name"] for s in st.segments}, {"21-24"})
+        # boshqa tyutor/fakultet parametrlari statistikani kengaytirmaydi
+        r = self.client.get(reverse("review:home"), {"tutor": self.tutor2.pk, "faculty": self.other_fac.pk})
+        self.assertEqual(self.names(r), {"bobur", "aziz"})
+
+    def test_dean_dashboard_unchanged(self):
+        cred = ensure_dean_account(self.fac)
+        dean = User.objects.get(username=cred.username)
+        dean.must_change_password = False
+        dean.save()
+        self.client.force_login(dean)
+        r = self.client.get(reverse("review:home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.context["st"])
+        self.assertNotContains(r, "📊 Statistikam")
