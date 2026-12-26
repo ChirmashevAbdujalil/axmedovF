@@ -1,18 +1,28 @@
 """Bot logikasi: webhook ham, long-polling (runbot) ham shu funksiyadan foydalanadi."""
 import logging
+from html import escape
 
 from django.conf import settings
 
 from .models import TelegramLink
-from .services import TelegramError, api, bind_telegram, check_link
+from .services import TelegramError, active_channels, api, bind_telegram, check_link_detailed
 
 log = logging.getLogger(__name__)
 
 
-def send(chat_id, text, buttons=None):
+def send(chat_id, text, buttons=None, message_id=None):
+    """Xabar yuboradi. message_id berilsa — o'sha xabarni tahrirlaydi (chat to'lib ketmasligi uchun)."""
     params = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if buttons:
         params["reply_markup"] = {"inline_keyboard": buttons}
+    if message_id:
+        try:
+            api("editMessageText", message_id=message_id, **params)
+            return
+        except TelegramError as exc:
+            if "not modified" in str(exc).lower():
+                return
+            log.info("editMessageText bo'lmadi, yangi xabar yuboriladi: %s", exc)
     try:
         api("sendMessage", **params)
     except TelegramError as exc:
@@ -26,8 +36,12 @@ def site_button():
     return None
 
 
-def status_message(chat_id, link):
-    ok, missing = check_link(link)
+CHECK_BUTTON = [{"text": "🔄 A’zo bo‘ldim — tekshirish", "callback_data": "check"}]
+
+
+def status_message(chat_id, link, message_id=None):
+    """Obunani tekshiradi, natijani yuboradi va (ok, missing, error) qaytaradi."""
+    ok, missing, error = check_link_detailed(link)
     if ok:
         rows = [b for b in [site_button()] if b]
         send(
@@ -37,32 +51,47 @@ def status_message(chat_id, link):
             "⚠️ Eslatma: kanallardan birortasidan chiqsangiz, bo‘lim vaqtincha yopiladi "
             "(ma’lumotlaringiz o‘chmaydi).",
             rows or None,
+            message_id,
+        )
+    elif error:
+        send(
+            chat_id,
+            "⏳ Hozir Telegram bilan aloqa bo‘lmadi, obunani tekshirib bo‘lmadi.\n\n"
+            "Bir daqiqadan so‘ng «Tekshirish» tugmasini qayta bosing.",
+            [CHECK_BUTTON],
+            message_id,
         )
     else:
+        missing = missing or active_channels()
         rows = [[{"text": f"➕ {c.title}", "url": c.url}] for c in missing]
-        rows.append([{"text": "🔄 A’zo bo‘ldim — tekshirish", "callback_data": "check"}])
-        names = "\n".join(f"• {c.title}" for c in missing)
+        rows.append(CHECK_BUTTON)
+        names = "\n".join(f"• <b>{escape(c.title)}</b>" for c in missing)
         send(
             chat_id,
             f"❗️ Quyidagi kanallarga a’zo bo‘lishingiz kerak:\n\n{names}\n\n"
             "A’zo bo‘lgach, «Tekshirish» tugmasini bosing.",
             rows,
+            message_id,
         )
+    return ok, missing, error
 
 
 def handle_update(update: dict):
     if "callback_query" in update:
         cq = update["callback_query"]
         tg_user = cq["from"]
-        try:
-            api("answerCallbackQuery", callback_query_id=cq["id"], text="Tekshirilmoqda…")
-        except TelegramError:
-            pass
+        message_id = (cq.get("message") or {}).get("message_id")
         link = TelegramLink.objects.filter(telegram_id=tg_user["id"]).first()
         if link:
-            status_message(tg_user["id"], link)
+            ok, _, error = status_message(tg_user["id"], link, message_id)
+            note = "✅ Tasdiqlandi!" if ok else ("⏳ Aloqa yo‘q, birozdan so‘ng qayta bosing" if error else "❗️ Hali barcha kanallarga a’zo emassiz")
         else:
+            note = None
             send(tg_user["id"], "Akkaunt bog‘lanmagan. Platformadagi «Telegram orqali tasdiqlash» tugmasini bosing.")
+        try:
+            api("answerCallbackQuery", callback_query_id=cq["id"], text=note or "")
+        except TelegramError:
+            pass
         return
 
     msg = update.get("message")

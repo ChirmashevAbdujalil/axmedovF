@@ -31,14 +31,40 @@ def api(method, **params):
     return data["result"]
 
 
+# Bot kanalni tekshira olmaydigan sozlash xatolari (bot admin emas, kanal topilmadi va h.k.).
+# Bunday kanal talabani to'sib qo'ymasligi kerak: u o'tkazib yuboriladi va xato logga yoziladi.
+CONFIG_ERRORS = (
+    "chat not found",
+    "member list is inaccessible",
+    "not enough rights",
+    "bot is not a member",
+    "bot was kicked",
+    "chat_admin_required",
+    "have no rights",
+    "need administrator rights",
+    "channel_private",
+    "peer_id_invalid",
+)
+
+
+class ChannelConfigError(TelegramError):
+    """Kanal noto'g'ri sozlangan: bot a'zolikni tekshira olmaydi."""
+
+
 def is_member(chat_id, telegram_id):
-    """True/False — a'zo yoki yo'q. Tekshirib bo'lmasa TelegramError."""
+    """True/False — a'zo yoki yo'q.
+
+    Kanal sozlamasi xato bo'lsa ChannelConfigError, aloqa yo'q bo'lsa TelegramError.
+    """
     try:
         res = api("getChatMember", chat_id=chat_id, user_id=telegram_id)
     except TelegramError as exc:
+        text = str(exc).lower()
         # Foydalanuvchi umuman topilmasa — a'zo emas deb hisoblaymiz
-        if "user not found" in str(exc).lower() or "participant_id_invalid" in str(exc).lower():
+        if "user not found" in text or "participant_id_invalid" in text:
             return False
+        if any(k in text for k in CONFIG_ERRORS):
+            raise ChannelConfigError(str(exc)) from exc
         raise
     status = res.get("status")
     if status == "restricted":
@@ -50,24 +76,33 @@ def active_channels():
     return list(Channel.objects.filter(is_active=True))
 
 
-def check_link(link: TelegramLink, save=True):
+def check_link_detailed(link: TelegramLink, save=True):
     """Barcha faol kanallar bo'yicha obunani tekshiradi va natijani bazaga yozadi.
 
-    Telegram bilan aloqa bo'lmasa oxirgi ma'lum holat saqlanib qoladi.
-    Qaytaradi: (is_subscribed, missing_channel_objects)
+    Qaytaradi: (is_subscribed, missing_channel_objects, error)
+    error — Telegram bilan aloqa bo'lmagan holatda matn (oxirgi ma'lum holat qaytadi), aks holda None.
+    Noto'g'ri sozlangan kanal (bot admin emas va h.k.) talabani to'smaydi — o'tkazib yuboriladi.
     """
     channels = active_channels()
     if not link.is_linked:
-        return False, channels
+        return False, channels, None
     missing = []
     try:
         for ch in channels:
-            if not is_member(ch.chat_id, link.telegram_id):
-                missing.append(ch)
+            try:
+                if not is_member(ch.chat_id, link.telegram_id):
+                    missing.append(ch)
+            except ChannelConfigError as exc:
+                log.error(
+                    "Kanal «%s» (%s) ni tekshirib bo'lmadi: %s. Bot kanalda ADMIN ekanini va "
+                    "chat_id to'g'riligini tekshiring (/telegram/sozlash/). Kanal vaqtincha o'tkazib yuborildi.",
+                    ch.title, ch.chat_id, exc,
+                )
     except TelegramError as exc:
         log.warning("Obunani tekshirib bo'lmadi (%s): %s", link.user_id, exc)
         known = {c["id"] for c in link.missing_channels}
-        return link.is_subscribed, [c for c in channels if c.id in known]
+        last = [c for c in channels if c.id in known] or ([] if link.is_subscribed else channels)
+        return link.is_subscribed, last, str(exc)
 
     link.is_subscribed = not missing
     link.missing_channels = [{"id": c.id, "title": c.title, "url": c.url} for c in missing]
@@ -76,7 +111,13 @@ def check_link(link: TelegramLink, save=True):
         link.ever_verified = True
     if save:
         link.save(update_fields=["is_subscribed", "missing_channels", "checked_at", "ever_verified"])
-    return link.is_subscribed, missing
+    return link.is_subscribed, missing, None
+
+
+def check_link(link: TelegramLink, save=True):
+    """Qaytaradi: (is_subscribed, missing_channel_objects)."""
+    ok, missing, _ = check_link_detailed(link, save=save)
+    return ok, missing
 
 
 def get_link(user):

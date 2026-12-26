@@ -17,7 +17,7 @@ from reports.docgen import build_docx
 from reports.models import AcademicYear, Direction, Entry
 from tg.bot import handle_update
 from tg.models import Channel, TelegramLink
-from tg.services import subscription_state
+from tg.services import TelegramError, subscription_state
 
 MEDIA = tempfile.mkdtemp()
 
@@ -33,13 +33,22 @@ class FakeTelegram:
 
     def __init__(self):
         self.members = {}  # (chat_id, user_id) -> status
+        self.errors = {}  # chat_id -> getChatMember xato matni
         self.sent = []
+        self.edited = []
+        self.answers = []
 
     def __call__(self, method, **p):
         if method == "getChatMember":
+            if p["chat_id"] in self.errors:
+                raise TelegramError(self.errors[p["chat_id"]])
             return {"status": self.members.get((p["chat_id"], p["user_id"]), "left")}
         if method == "sendMessage":
             self.sent.append(p)
+        if method == "editMessageText":
+            self.edited.append(p)
+        if method == "answerCallbackQuery":
+            self.answers.append(p)
         return {}
 
 
@@ -136,6 +145,36 @@ class PlatformTests(TestCase):
         handle_update({"message": {"text": f"/start {link2.token}", "from": {"id": 777}, "chat": {"id": 777, "type": "private"}}})
         link2.refresh_from_db()
         self.assertIsNone(link2.telegram_id)
+
+    def test_misconfigured_channel_does_not_block_and_list_is_never_empty(self):
+        link = self.link_via_bot()
+        # Bot ikkinchi kanalda admin emas -> u kanal talabani to'smaydi
+        Channel.objects.create(title="Bot admin emas", chat_id="@noadmin", url="https://t.me/noadmin")
+        self.tg.errors["@noadmin"] = "Bad Request: member list is inaccessible"
+        self.assertFalse(subscription_state(self.user, force=True)["allowed"])
+        last = self.tg.sent[-1]
+        self.assertIn("Rasmiy kanal", last["text"])  # kanal nomi ro'yxatda ko'rinadi
+        self.tg.members[("@rasmiy", 555)] = "member"
+        self.assertTrue(subscription_state(self.user, force=True)["allowed"])
+
+        # Aloqa yo'q -> bo'sh ro'yxat emas, "qayta bosing" xabari; tugma bosilganda xabar tahrirlanadi
+        link.is_subscribed = False
+        link.missing_channels = []
+        link.save()
+        self.tg.errors["@rasmiy"] = "Read timed out"
+        handle_update({"callback_query": {"id": "q1", "from": {"id": 555}, "message": {"message_id": 42}, "data": "check"}})
+        self.assertEqual(self.tg.edited[-1]["message_id"], 42)
+        self.assertIn("aloqa bo‘lmadi", self.tg.edited[-1]["text"])
+        self.assertTrue(self.tg.answers)
+
+    def test_check_button_edits_message_and_confirms(self):
+        self.link_via_bot()
+        n_sent = len(self.tg.sent)
+        self.tg.members[("@rasmiy", 555)] = "member"
+        handle_update({"callback_query": {"id": "q2", "from": {"id": 555}, "message": {"message_id": 7}, "data": "check"}})
+        self.assertEqual(len(self.tg.sent), n_sent)  # yangi xabar emas, tahrir
+        self.assertIn("Tasdiqlandi", self.tg.edited[-1]["text"])
+        self.assertIn("Tasdiqlandi", self.tg.answers[-1]["text"])
 
     def test_token_is_one_time(self):
         link = TelegramLink.objects.create(user=self.user)
